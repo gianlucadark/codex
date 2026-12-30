@@ -127,7 +127,7 @@ function tappaInVista(): number {
 	TAPPE.forEach((t, i) => {
 		if (t.progetto && TAPPE[qui].progetto) return;
 		const sezione = document.getElementById(t.progetto ? 'progetti' : t.ancora);
-		if (sezione && sezione.getBoundingClientRect().top < innerHeight * 0.4) qui = i;
+		if (sezione?.getClientRects().length && sezione.getBoundingClientRect().top < innerHeight * 0.4) qui = i;
 	});
 	return qui;
 }

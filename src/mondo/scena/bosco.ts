@@ -9,6 +9,7 @@ import {
 } from 'three';
 import { GIRO } from '../numeri';
 import { chioma, tronco } from '../oggetti/comuni';
+import { PAGINA_Z } from '../tappe';
 import { CITTA, type Contesto } from './monumenti';
 import { fiume } from './rilievo';
 import { BLOCCO, INIZIO_Z } from './terreno';
@@ -17,7 +18,7 @@ import { BLOCCO, INIZIO_Z } from './terreno';
 type Copia = readonly [x: number, y: number, z: number, sx: number, sy: number, sz: number, giro: number];
 
 /** oltre questa z la valle è spianata: niente alberi */
-const RADURA = -905;
+const RADURA = PAGINA_Z + 175;
 
 function pianta({ c }: Contesto, forma: BufferGeometry, materiale: ShaderMaterial, copie: readonly Copia[]) {
 	const m = new InstancedMesh(forma, materiale, copie.length);

@@ -1,7 +1,8 @@
 /** Dove si ferma la camera a ogni tappa e dove sta l'oggetto che guarda. */
 import { Vector3 } from 'three';
 import { INGOMBRI } from '../oggetti/ingombri';
-import { TAPPE, type IdProgetto, type Tappa } from '../tappe';
+import { misure } from '../officina/misure';
+import { PAGINA_Z, TAPPE, type IdProgetto, type Tappa } from '../tappe';
 import { fiume, rilievo, type Baia, type Quota } from './rilievo';
 
 export interface Posa {
@@ -83,13 +84,20 @@ export function luoghi(stretto: boolean): { luoghi: Luogo[]; quota: Quota; rigua
 			luogo.posa = { centro, scala: 1, avanti: distanza, scarto: 0 };
 			riguardi.push([centro.x, centro.z, RITRATTO.larghezza * 0.7]);
 			libera(occhio, centro, 4, 9);
+		} else if (tappa.id === 'foglio-1120') {
+			const m = misure(stretto);
+			const centro = lungo(occhio, avanti, m.distanza, destra, 0);
+			centro.y = occhio.y + m.altezza;
+			luogo.posa = { centro, scala: m.scala, avanti: m.distanza, scarto: 0 };
+			for (const k of [-16, 0, 16]) riguardi.push([centro.x + destra.x * k, centro.z + destra.z * k, 13]);
+			libera(occhio, centro, 5, 15);
 		}
 		return luogo;
 
 		function sguardoDi() {
 			if (!i) return new Vector3(0, 16, -170);
-			if (tappa.id === 'contatti') return new Vector3(stretto ? -50 : -17, stretto ? 12 : 24, -975);
-			const su = tappa.carta !== 'basso' ? 1.5 : tappa.id === 'font' ? 4 : 6.5;
+			if (tappa.id === 'contatti') return new Vector3(stretto ? -50 : -17, stretto ? 12 : 24, PAGINA_Z + 105);
+			const su = tappa.id === 'foglio-1120' ? misure(stretto).sguardo : tappa.carta !== 'basso' ? 1.5 : tappa.id === 'font' ? 4 : 6.5;
 			return occhio.clone().addScaledVector(avanti, 40).add(new Vector3(0, su, 0));
 		}
 	});

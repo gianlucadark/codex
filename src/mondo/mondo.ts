@@ -2,7 +2,7 @@
  * Il mondo disegnato, tutto insieme: tiene la tela, il viaggio e il tempo. Non sa niente della pagina:
  * chi lo usa gli dice dove andare e ascolta `alFotogramma`.
  */
-import { PerspectiveCamera, Raycaster, Vector2, type Texture, type WebGLRenderTarget } from 'three';
+import { PerspectiveCamera, Raycaster, Vector2, type Ray, type Texture, type WebGLRenderTarget } from 'three';
 import { caratteri, type Caratteri } from './caratteri';
 import { stampe, type Immagini } from './disegni';
 import { Tavole } from './lingua';
@@ -31,7 +31,7 @@ const AL_SECONDO_DA_FERMI = 20;
 /** oltre questa distanza un'immagine non si può cliccare */
 const A_PORTATA = 75;
 /** la pagina gigante si vede solo dalle ultime tappe */
-const PAGINA_VISTA = 9.6;
+const PAGINA_VISTA = QUANTE - 1.8;
 /** il disegno sulla pagina è un po' più largo della finestra: il bordo sfuma fuori */
 const PAGINA_CAMPO = 1.25;
 
@@ -75,6 +75,7 @@ export class Mondo {
 	private readonly mouse = new Vector2();
 	private readonly testa = { x: 0, y: 0 };
 	private readonly raggio = new Raycaster();
+	private readonly mirino = new Raycaster();
 
 	private constructor(
 		tela: HTMLCanvasElement,
@@ -105,6 +106,10 @@ export class Mondo {
 
 	get stretto() {
 		return this.a.stretto;
+	}
+	/** la tappa dove si disegna. Se la finestra cambia forma si rifà: va chiesta ogni volta */
+	get officina() {
+		return this.a.paesaggio.officina;
 	}
 	/** chi manda avanti l'apertura; `null` quando si è nel mondo */
 	get guida(): Guida | null {
@@ -163,6 +168,13 @@ export class Mondo {
 		this.mouse.set((x / this.palco.larga) * 2 - 1, 1 - (y / this.palco.alta) * 2);
 	}
 
+	/** dall'occhio verso un punto della finestra */
+	mira(x: number, y: number): Ray {
+		const { larga, alta } = this.palco;
+		this.mirino.setFromCamera(new Vector2((x / larga) * 2 - 1, 1 - (y / alta) * 2), this.a.camera);
+		return this.mirino.ray;
+	}
+
 	/** la tappa dell'immagine in un punto della finestra, -1 se non c'è niente da aprire */
 	cosaCe(x: number, y: number): number {
 		this.indica(x, y);
@@ -173,6 +185,7 @@ export class Mondo {
 	cambiaLingua(lingua: Lingua) {
 		this.opzioni.lingua = lingua;
 		this.a.tavole.cambia(lingua);
+		this.officina.parla = lingua;
 	}
 
 	/** la finestra ha cambiato misura. Se è cambiata anche la forma, il mondo si rimonta nello stesso punto */
@@ -182,6 +195,7 @@ export class Mondo {
 		if (stretto !== this.a.stretto) {
 			const nuovo = await this.allestisci(stretto);
 			if (finestraStretta() !== stretto) return this.libera(nuovo);
+			nuovo.paesaggio.officina.riprendi(this.officina);
 			this.libera(this.a);
 			this.a = nuovo;
 			await this.rimontaFilm();
@@ -228,6 +242,7 @@ export class Mondo {
 
 		const mosso =
 			viaggio.velocita > 0.002 ||
+			this.officina.viva ||
 			Math.abs(testa.x - mouse.x) + Math.abs(testa.y + mouse.y) > 0.01 ||
 			cambiata;
 		if (mosso || this.ora - this.disegnato > 1 / AL_SECONDO_DA_FERMI - 0.004) {
@@ -262,6 +277,7 @@ export class Mondo {
 		const rifatta = pagina && this.disegnaPagina(s);
 
 		percorso.posa(camera, s, this.testa);
+		paesaggio.officina.guarda(camera, s, ora);
 		const lontano = dallaGiuntura(s);
 		const h = palco.misure.height / 1080;
 		// le ombre si rifanno un fotogramma sì e uno no: a sessanta al secondo non si nota
@@ -274,6 +290,7 @@ export class Mondo {
 			velo: 430 - 150 * sfuma(0.05, 0.6, lontano),
 			aspetto: palco.aspetto,
 			nomeSbiadito: sfuma(0.3, 0.62, Math.min(s, QUANTE - s)),
+			uomoSbiadito: 1 - sfuma(QUANTE - 1.85, QUANTE - 1.55, s),
 			pagina,
 			corsa: corsa * sfuma(0.03, 0.3, lontano),
 			ombre: this.pari || rifatta || corsa > 0.5,
@@ -284,7 +301,7 @@ export class Mondo {
 	private disegnaPagina(s: number): boolean {
 		const { palco, ora } = this;
 		const { paesaggio, percorso, camera, stretto } = this.a;
-		const foglia = `${Math.floor(ora * (s > 11.2 ? FOGLI_AL_SECONDO : 2))}`;
+		const foglia = `${Math.floor(ora * (s > QUANTE - 0.8 ? FOGLI_AL_SECONDO : 2))}`;
 		if (foglia === this.tremolio) return false;
 		this.tremolio = foglia;
 
@@ -302,7 +319,7 @@ export class Mondo {
 		camera.fov = (Math.atan(Math.tan((campo * Math.PI) / 360) * PAGINA_CAMPO) * 360) / Math.PI;
 		camera.updateProjectionMatrix();
 		// avvicinandosi, il tratto prende la misura esatta che avrà di là: la giuntura non si vede
-		const k = sfuma(11.3, 11.95, s);
+		const k = sfuma(QUANTE - 0.7, QUANTE - 0.05, s);
 		const f = h / 1440;
 		paesaggio.riprendi(palco.R, camera, misure, foglio, {
 			ora,
@@ -390,8 +407,16 @@ export class Mondo {
 			palco.R.initTexture(t);
 			await respiro();
 		}
+		const { officina } = paesaggio;
+		officina.calmo = opzioni.calmo;
+		officina.prepara(palco.R, font.mano, font.stampa, opzioni.lingua);
+		for (const t of officina.immagini) {
+			await respiro();
+			palco.R.initTexture(t);
+		}
 		// se intanto la lingua è cambiata, le tavole si rimettono in pari da sole
 		tavole.cambia(opzioni.lingua);
+		officina.parla = opzioni.lingua;
 		const percorso = new Percorso(paesaggio.luoghi, stretto);
 		return { stretto, paesaggio, percorso, tavole, camera, pergamena: disegnate.pergamena };
 	}

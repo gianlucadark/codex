@@ -57,6 +57,20 @@ export class Materiali {
 		return m;
 	}
 
+	/** il foglio 1120: pelle, corpo della macchina e segni di chi disegna, uno sopra l'altro */
+	pelle(fondo: Texture, corpo: Texture, segni: Texture, uCorpo: IUniform<number>) {
+		const m = this.crea(tratto.pelle, fondo);
+		Object.assign(m.uniforms, { tCorpo: { value: corpo }, tSegni: { value: segni }, uCorpo });
+		return m;
+	}
+	/** superficie che compare allargandosi; `uNasce` è il raggio già visibile */
+	nascente(tono: number, uNasce: IUniform<number>) {
+		const m = this.crea(tratto.nascente, null, { FUSO: '' });
+		m.uniforms.uTono.value = tono;
+		m.uniforms.uNasce = uNasce;
+		return m;
+	}
+
 	/** lo stesso materiale per i pezzi uniti in una geometria sola (vedi Cantiere) */
 	fuso(m: ShaderMaterial): ShaderMaterial {
 		let f = this.fusi.get(m);

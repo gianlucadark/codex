@@ -725,6 +725,45 @@
 			}
 		}
 	}
+	/* il foglio 1120 sta nel paesaggio: davanti solo una riga e i pulsanti, e il resto lascia passare la penna */
+	html:is([data-vista='mondo'], [data-vista='apertura']) main.codex [data-tappa='foglio-1120'][data-carta] {
+		inset: auto 0 16px;
+		width: min(94vw, 760px);
+		margin-inline: auto;
+		padding: 0;
+		text-align: center;
+		opacity: calc(var(--vista) * 4 - 3);
+		pointer-events: none;
+
+		& .dice p {
+			width: fit-content;
+			margin: 0 auto 10px;
+			padding: 4px 16px 6px;
+			border-radius: 3px;
+			background: #f4e6c6e0;
+			box-shadow: 0 1px 5px #2f201230;
+			font-style: italic;
+			text-wrap: balance;
+		}
+		& .fila {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 10px;
+		}
+		& .pillola {
+			margin: 0;
+		}
+		& .pillola:not(.piena, :hover) {
+			background: #f4e6c6e6;
+		}
+		& [hidden] {
+			display: none;
+		}
+		&[data-davanti] .pillola {
+			pointer-events: auto;
+		}
+	}
 	/* fuori dalla pagina che scorre, niente aspetta di essere scoperto scorrendo */
 	html[data-vista] [data-reveal],
 	html[data-vista] [data-reveal] > * {
@@ -1047,6 +1086,32 @@
 		}
 		& [data-tappa='contatti'] li a {
 			font-size: 0.98rem;
+		}
+	}
+	/* tutto su una riga: sotto il foglio resta poco posto */
+	html:is([data-vista='mondo'], [data-vista='apertura']) main.codex [data-tappa='foglio-1120'][data-carta] {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		inset: auto 46px 6px 12px;
+		width: auto;
+
+		& .dice p {
+			margin: 0;
+			padding: 2px 12px 4px;
+			font-size: 0.98rem;
+			line-height: 1.2;
+		}
+		& .fila {
+			flex: none;
+			flex-wrap: nowrap;
+		}
+		& .pillola {
+			min-height: 38px;
+			padding-inline: 1rem;
+			font-size: 1rem;
+			white-space: nowrap;
 		}
 	}
 	html[data-vista='mondo'] .mondo > .tacche {

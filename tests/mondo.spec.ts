@@ -47,7 +47,7 @@ test('dove il giro ricomincia non si vede stacco', async ({ browser, baseURL }) 
 	const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
 	await alMondo(page);
 	await fermiA(page, 0);
-	const giuntura = await confronta(page, [11.9995, 4], [0, 4]);
+	const giuntura = await confronta(page, [QUANTE - 0.0005, 4], [0, 4]);
 	// il metro: quanto cambia da sola la stessa inquadratura, quando la mano ripassa il tratto
 	const tremolio = await confronta(page, [0, 4], [0, 4.13]);
 	const altrove = await confronta(page, [1, 4], [2, 4]);
@@ -78,7 +78,7 @@ test('menu, tacche e tastiera portano alle tappe, e la voce le annuncia', async 
 	await expect(page.locator('[data-tacca]').nth(3)).toHaveAttribute('aria-current', 'step');
 	await page.keyboard.press('ArrowUp');
 	await fermiA(page, 2);
-	await expect(page.locator('[data-annuncio]')).toHaveText('Tappa 3 di 12, Orbit');
+	await expect(page.locator('[data-annuncio]')).toHaveText(`Tappa 3 di ${QUANTE}, Orbit`);
 	await page.keyboard.press('End');
 	await fermiA(page, QUANTE - 1);
 	await page.keyboard.press('Home');
@@ -234,7 +234,7 @@ test('il cielo resta carta pulita, in tutti i formati', async ({ page }) => {
 		await page.setViewportSize({ width, height });
 		await page.waitForTimeout(400);
 		await expect.poll(() => page.evaluate(() => window.codex.mondo.stretto === window.codex.mondo.palco.aspetto < 1), { timeout: PRONTO }).toBe(true);
-		const sporche = await page.evaluate(() => {
+		const sporche = await page.evaluate((quante) => {
 			const { mondo } = window.codex;
 			mondo.ferma();
 			const { R, misure } = mondo.palco;
@@ -243,7 +243,7 @@ test('il cielo resta carta pulita, in tutti i formati', async ({ page }) => {
 			const fondo = new Uint16Array(w * h * 4);
 			const CIELO = 0x6308; // 900 in mezza precisione: dove non c'è niente
 			const male: string[] = [];
-			for (let s = 0; s < 12; s += 0.5) {
+			for (let s = 0; s < quante; s += 0.5) {
 				mondo.ritrai(s, 5);
 				R.readRenderTargetPixels(misure, 0, 0, w, h, colore, undefined, 0);
 				R.readRenderTargetPixels(misure, 0, 0, w, h, fondo, undefined, 1);
@@ -258,7 +258,7 @@ test('il cielo resta carta pulita, in tutti i formati', async ({ page }) => {
 			}
 			mondo.avvia();
 			return male;
-		});
+		}, QUANTE);
 		expect(sporche, `${width}×${height}`).toEqual([]);
 	}
 });

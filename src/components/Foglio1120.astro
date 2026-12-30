@@ -1,0 +1,42 @@
+---
+/**
+ * Il foglio 1120: nel mondo chi visita disegna l'ala che manca a una macchina volante (vedi src/mondo/officina).
+ * Il foglio è nel paesaggio; qui ci sono le istruzioni e i pulsanti. `data-se` dice in quali stati si vedono.
+ * Nella pagina da leggere non c'è: senza il mondo non ci sarebbe niente da disegnare.
+ */
+import Bilingual from './Bilingual.astro';
+---
+
+<section id="foglio-1120" aria-label="Il foglio 1120" data-tappa="foglio-1120" data-mondo>
+	<h2 class="solo-lettori">
+		<Bilingual it="Disegna un’ala e la macchina prende il volo" en="Draw a wing and the machine takes flight" />
+	</h2>
+	<div class="dice" aria-live="polite">
+		<p data-se="vuoto disegna">
+			<Bilingual
+				it="Traccia il contorno di un’ala in un gesto solo. L’altra si disegna da sé."
+				en="Trace the outline of a wing in one stroke. The other draws itself."
+			/>
+		</p>
+		<p data-se="corto" hidden>
+			<Bilingual it="Un segno più lungo: anche storto va bene." en="A longer stroke: crooked is fine." />
+		</p>
+		<p data-se="fatto" hidden>
+			<Bilingual
+				it="La tua macchina resta in volo: la ritrovi al prossimo giro."
+				en="Your machine stays in the air: you’ll meet it again on the next lap."
+			/>
+		</p>
+	</div>
+	<div class="fila">
+		<button type="button" class="pillola piena" data-pronta data-se="vuoto corto">
+			<Bilingual it="Disegnala per me" en="Draw it for me" />
+		</button>
+		<a class="pillola piena" href="/" data-se="fatto" data-astro-prefetch="false" hidden>
+			<Bilingual it="Ritrovala all’inizio" en="Find it at the start" />
+		</a>
+		<button type="button" class="pillola" data-daccapo data-se="fatto" hidden>
+			<Bilingual it="Disegnane un’altra" en="Draw another one" />
+		</button>
+	</div>
+</section>

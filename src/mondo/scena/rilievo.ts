@@ -13,7 +13,7 @@ export type Quota = (x: number, z: number) => number;
 /** l'asse del fiume: a ogni z corrisponde la x del centro */
 export const fiume = (z: number) =>
 	(9 * Math.sin(z * 0.0135 + 0.6) * sfuma(20, -120, z) + 13 * Math.sin(z * 0.0081) * sfuma(-90, -260, z)) *
-	(1 - sfuma(-880, -990, z));
+	(1 - sfuma(PAGINA_Z + 200, PAGINA_Z + 90, z));
 
 const ondulato = (x: number, z: number) =>
 	Math.sin(x * 0.031 + z * 0.017) * 0.5 +

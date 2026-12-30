@@ -1,5 +1,5 @@
 /**
- * Le dodici tappe del viaggio, nell'ordine in cui si incontrano.
+ * Le tredici tappe del viaggio, nell'ordine in cui si incontrano.
  * È l'unico punto che lega sezioni della pagina, indirizzi e posti nel mondo: per aggiungere un
  * progetto servono una riga qui e il suo oggetto in `oggetti/`.
  */
@@ -20,6 +20,7 @@ export type IdTappa =
 	| 'competenze'
 	| 'font'
 	| 'riconoscimenti'
+	| 'foglio-1120'
 	| 'contatti';
 
 /** dove si posa la carta con il testo */
@@ -89,13 +90,14 @@ export const TAPPE: readonly Tappa[] = [
 	sezione('competenze', 'competenze', 'Competenze', 'Skills', [-606, 0, 13], 'basso'),
 	sezione('font', 'font', 'Il font', 'Typeface', [-724, 0, 15], 'basso'),
 	sezione('riconoscimenti', 'riconoscimenti', 'Riconoscimenti', 'Awards', [-812, 0, 15], 'basso'),
-	sezione('contatti', 'contatti', 'Contatti', 'Contact', [-902, 3, 17], 'destra'),
+	sezione('foglio-1120', 'foglio-1120', 'Il foglio 1120', 'Sheet 1120', [-902, 0, 15], null),
+	sezione('contatti', 'contatti', 'Contatti', 'Contact', [-992, 3, 17], 'destra'),
 ];
 
 export const QUANTE = TAPPE.length;
 
 /** la pagina gigante che chiude il giro e riporta all'inizio */
-export const PAGINA_Z = -1080;
+export const PAGINA_Z = -1170;
 
 export const indiceDi = (id: string) => TAPPE.findIndex((t) => t.id === id);
 

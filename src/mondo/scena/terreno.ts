@@ -7,7 +7,7 @@ import type { Quota } from './rilievo';
 export const BLOCCO = 185;
 /** da dove comincia il primo blocco */
 export const INIZIO_Z = 110;
-const BLOCCHI = 7;
+const BLOCCHI = 8;
 
 export function* terreno(c: Cantiere, quota: Quota) {
 	const acqua = c.mat.acqua();

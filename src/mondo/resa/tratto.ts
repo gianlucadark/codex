@@ -111,6 +111,36 @@ vec3 normale() { return normalize(gl_FrontFacing ? vN : -vN); }
 export const superficie = /* glsl */ `${comune}
 void main() { superficie(normale()); }`;
 
+/** la pelle del foglio 1120. Prende le ombre vere: è da lì che si capisce che la macchina si sta staccando */
+export const pelle = /* glsl */ `${comune}
+uniform sampler2D tCorpo, tSegni;
+uniform float uCorpo;
+void main() {
+	vec4 f = texture(tMappa, vU);
+	if (f.a < .5) discard;
+	vec3 N = normale();
+	if (!gl_FrontFacing) { superficie(N); return; }
+	float ombra = 1. - sole();
+	float a = tratteggio(normalize(vec3(.62, .62, .48)), ombra * .62, uFitto, .3);
+	// il corpo della macchina si ridisegna dal muso alla coda; dove manca resta l'impronta
+	float qui = 1. - smoothstep(uCorpo - .03, uCorpo + .03, (1. - vU.y) + (rumore(vP.xy * .06) - .5) * .12);
+	vec3 c = f.rgb * mix(vec3(1.), texture(tCorpo, vU).rgb, mix(.24, 1., qui));
+	c *= mix(vec3(1.), vec3(.83, .70, .55), ombra * .7);
+	c = mix(c, SEPPIA, a * .75);
+	c = mix(c, SEPPIA * .82, texture(tSegni, vU).a * .94);
+	disegno = vec4(c, 1.);
+	misura = vec4(N, vD);
+}`;
+
+/** ali e stecche: compaiono a partire dalla spalla, come inchiostro che si allarga nella carta */
+export const nascente = /* glsl */ `${comune}
+uniform float uNasce;
+void main() {
+	float r = length(vec2(abs(vP.x), vP.z));
+	if (r + (rumore(vP.xz * .043) - .5) * 5. > uNasce) discard;
+	superficie(normale());
+}`;
+
 /** increspature del fiume */
 export const acqua = /* glsl */ `${comune}
 void main() {
@@ -176,5 +206,7 @@ void main() {
 	if (!gl_FrontFacing) { superficie(normale()); return; }
 	// da lontano affiora piano, senza la grana del velo: a macchie sembrerebbe fumo
 	disegno = vec4(mix(vec3(1.), texture(tMappa, vU).rgb, 1. - smoothstep(uVelo - 70., uVelo - 8., vD)), 1.);
-	misura = vec4(SCRITTO, 9., vD);
+	// dentro è lontana quasi quanto il cielo (900): ciò che le passa davanti tiene il suo contorno. L'orlo ha già la sua riga
+	vec2 orlo = min(vU, 1. - vU);
+	misura = min(orlo.x, orlo.y) < .02 ? vec4(SCRITTO, 9., vD) : vec4(0., 0., 0., 890.);
 }`;

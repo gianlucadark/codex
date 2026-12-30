@@ -16,6 +16,7 @@ import type { Stampe } from '../disegni';
 import { sorte } from '../numeri';
 import { cavalletto } from '../oggetti/cavalletto';
 import { OGGETTI } from '../oggetti';
+import { Officina } from '../officina/officina';
 import { PAGINA_ALTA } from '../percorso';
 import { Disegno, sgombra } from '../resa/disegno';
 import { Materiali } from '../resa/materiali';
@@ -42,6 +43,8 @@ export interface Ripresa {
 	aspetto: number;
 	/** quanto è sbiadito il nome nel cielo: 0 pieno, 1 assente */
 	nomeSbiadito?: number;
+	/** lo stesso per l'uomo vitruviano: da lontano spunterebbe dietro il foglio 1120 */
+	uomoSbiadito?: number;
 	/** si vede la pagina gigante */
 	pagina?: boolean;
 	margine?: number;
@@ -62,6 +65,8 @@ export class Paesaggio {
 	/** superfici che aprono un progetto, con l'indice della tappa */
 	readonly bersagli = new Map<Mesh, number>();
 	readonly materiali: Materiali;
+	/** la tappa dove si disegna */
+	officina!: Officina;
 
 	private readonly disegno: Disegno;
 	private readonly ombre: Ombre;
@@ -69,10 +74,11 @@ export class Paesaggio {
 	private readonly moti: ((ora: number, occhio: Vector3) => void)[] = [];
 	private readonly punte = new Map<number, (uv: Vector2, ora: number) => void>();
 	private nome!: Superficie;
+	private uomo!: Superficie;
 	private gigante!: { foglio: Superficie; blocco: Superficie; coperta: Superficie };
 
 	constructor(
-		rumore: Texture,
+		private readonly rumore: Texture,
 		private readonly stampe: Stampe,
 		private readonly stretto: boolean,
 		latoOmbra: number,
@@ -149,9 +155,10 @@ export class Paesaggio {
 		comuni.uTremito.value = mano;
 		comuni.uFitto.value = r.fitto;
 		comuni.uVelo.value = r.velo;
-		const sbiadito = r.nomeSbiadito ?? 0;
-		this.nome.visible = sbiadito < 1;
-		this.nome.material.uniforms.uTono.value = sbiadito;
+		for (const [scritta, sbiadita = 0] of [[this.nome, r.nomeSbiadito], [this.uomo, r.uomoSbiadito]] as const) {
+			scritta.visible = sbiadita < 1;
+			scritta.material.uniforms.uTono.value = sbiadita;
+		}
 		const { foglio, blocco, coperta } = this.gigante;
 		foglio.visible = blocco.visible = coperta.visible = r.pagina ?? false;
 
@@ -171,6 +178,7 @@ export class Paesaggio {
 
 	libera() {
 		this.scena.traverse((o) => (o as Mesh).geometry?.dispose());
+		this.officina.libera();
 		this.materiali.libera();
 		this.disegno.libera();
 		this.ombre.libera();
@@ -196,6 +204,11 @@ export class Paesaggio {
 			this.bersagli.set(o.bersaglio, i);
 			this.moti.push(o.anima);
 			if (o.punta) this.punte.set(i, o.punta);
+		} else if (tappa.id === 'foglio-1120') {
+			const { scena, materiali, stretto } = this;
+			const { pergamena } = this.stampe;
+			this.officina = new Officina(c, suolo, { scena, materiali, rumore: this.rumore, pergamena, luogo: this.luoghi[i], stretto });
+			this.moti.push(this.officina.anima);
 		} else {
 			cavalletto(c, suolo, this.stampe.ritratto);
 		}
@@ -206,7 +219,8 @@ export class Paesaggio {
 	private finale() {
 		const { c } = this.contesto;
 		const { stampe: s, stretto, materiali: mat } = this;
-		c.scritta(s.uomo, 62, 62, [-53, 31, -985]).rotation.y = 0.5;
+		this.uomo = c.scritta(s.uomo, 62, 62, [-53, 31, PAGINA_Z + 95]);
+		this.uomo.rotation.y = 0.5;
 		this.nome = c.scritta(s.nome, stretto ? 96 : 176, stretto ? 48 : 35.2, [0, stretto ? 92 : 80, -150]);
 		const foglio = c.vivo(new PlaneGeometry(1, 1), mat.portale(), [0, 40, PAGINA_Z]);
 		foglio.layers.set(SENZA_OMBRA);

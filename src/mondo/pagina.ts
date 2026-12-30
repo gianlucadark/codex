@@ -8,6 +8,8 @@ import { fuocoSulTitolo } from './fuoco';
 import { linguaDellaPagina } from './lingua';
 import { Mondo } from './mondo';
 import { sfuma } from './numeri';
+import { Foglio1120 } from './officina/pagina';
+import { sezioneDi } from './sezioni';
 import { Storia } from './storia';
 import { QUANTE, TAPPE, tappaDaAncora } from './tappe';
 import type { DatiMondo, Lingua } from './tipi';
@@ -27,6 +29,7 @@ export class Pagina {
 	allArrivo: () => void = () => {};
 
 	private readonly carte: Carte;
+	private readonly foglio1120: Foglio1120;
 	private readonly tacche = [...document.querySelectorAll<HTMLAnchorElement>('[data-tacca]')];
 	private readonly annuncio = uno('[data-annuncio]');
 	private readonly invito = uno('[data-invito]');
@@ -46,6 +49,7 @@ export class Pagina {
 		private readonly calmo: boolean,
 	) {
 		this.carte = new Carte(mondo.immagini.pergamena, mondo.font);
+		this.foglio1120 = new Foglio1120(mondo);
 		mondo.alFotogramma = () => this.aggiorna();
 		mondo.alGuasto = () => {
 			this.esci();
@@ -107,8 +111,7 @@ export class Pagina {
 		delete html.dataset.vista;
 		delete html.dataset.scena;
 		scorrimento()?.start();
-		const { ancora } = TAPPE[this.mondo.viaggio.tappa];
-		const punto = ancora ? document.getElementById(ancora) : null;
+		const punto = sezioneDi(this.mondo.viaggio.tappa);
 		if (punto) punto.scrollIntoView({ behavior: 'instant', block: 'start' });
 		else scrollTo({ top: 0, behavior: 'instant' });
 	}
@@ -161,10 +164,11 @@ export class Pagina {
 	private ascolta(signal: AbortSignal) {
 		const { mondo } = this;
 		const { viaggio } = mondo;
+		this.foglio1120.ascolta(this.tela, signal);
 		comandi(
 			this.tela,
 			{
-				occupato: () => !!document.querySelector('dialog[open]'),
+				occupato: () => this.foglio1120.occupato || !!document.querySelector('dialog[open]'),
 				spingi: (quanto) => {
 					if (mondo.guida) return mondo.guida.spingi(quanto);
 					if (this.ritorno || performance.now() < this.sordoFino) return;
@@ -292,7 +296,7 @@ export class Pagina {
 		this.carte.mostra(s);
 		const quasi = 1 - sfuma(0.1, 0.3, Math.min(s, QUANTE - s));
 		this.invito.style.opacity = quasi.toFixed(2);
-		this.tela.style.cursor = mondo.sotto >= 0 ? 'pointer' : '';
+		this.tela.style.cursor = this.foglio1120.penna ? 'none' : mondo.sotto >= 0 ? 'pointer' : '';
 
 		if (viaggio.tappa !== this.tappa) {
 			this.tappa = viaggio.tappa;

@@ -1,6 +1,7 @@
 /** La strada della camera: una curva sola, che passa per tutte le tappe e finisce dentro la pagina gigante. */
 import { CatmullRomCurve3, Matrix4, Quaternion, Vector3, type PerspectiveCamera } from 'three';
 import { limita, modulo, sfuma } from './numeri';
+import { misure } from './officina/misure';
 import { fiume } from './scena/rilievo';
 import type { Luogo } from './scena/luoghi';
 import { PAGINA_Z, QUANTE } from './tappe';
@@ -22,7 +23,7 @@ const VARCHI: readonly (readonly [s: number, x: number, y: number, z: number])[]
 	[9.6, 0, 14, -780], // sotto l'insegna
 	[10.55, 0, 13, -868], // sotto l'arco
 	[10.75, 0, 13, -886],
-	[11.55, 0, 27, -955],
+	[12.55, 0, 27, PAGINA_Z + 125],
 ];
 /** in finestra stretta la camera sta già al centro: questi due la farebbero ondeggiare */
 const SOLO_LARGO = new Set([4.6, 7.5]);
@@ -52,6 +53,8 @@ export class Percorso {
 				p.addScaledVector(avanti, posa.avanti).addScaledVector(destra, tappa.lato * posa.scarto);
 				return [{ s: i + posa.avanti / tratto, p }];
 			}
+			// sopra il telaio, dalla parte dove è volata la macchina
+			if (tappa.id === 'foglio-1120') return [{ s: i + posa.avanti / tratto, p: p.addScaledVector(avanti, posa.avanti).setY(misure(stretto).sopra) }];
 			// il ritratto: sotto in finestra stretta, di fianco in quella larga
 			if (stretto) return [{ s: i + 42 / tratto, p: p.addScaledVector(avanti, 42).setY(occhio.y - 9) }];
 			return [{ s: i + 0.42, p: p.addScaledVector(avanti, 52).addScaledVector(destra, -tappa.lato) }];

@@ -104,7 +104,10 @@ class Mano {
 	}
 }
 
-const FORME: Record<Exclude<IdTappa, 'inizio'>, (m: Mano) => void> = {
+/** le tappe con un foglio di carta: all'inizio c'è solo il nome, il foglio 1120 sta nel paesaggio */
+type ConCarta = Exclude<IdTappa, 'inizio' | 'foglio-1120'>;
+
+const FORME: Record<ConCarta, (m: Mano) => void> = {
 	/** una lettera sigillata */
 	autore(m) {
 		const { w, h } = m;
@@ -254,7 +257,8 @@ interface Carta {
 	el: HTMLElement;
 	id: Exclude<IdTappa, 'inizio'>;
 	tappa: number;
-	tela: HTMLCanvasElement;
+	/** la carta ritagliata; `null` se i testi stanno direttamente davanti al paesaggio */
+	tela: HTMLCanvasElement | null;
 	vista: number;
 }
 
@@ -266,13 +270,16 @@ export class Carte {
 		private readonly pergamena: HTMLImageElement,
 		private readonly font: Caratteri,
 	) {
-		this.carte = [...document.querySelectorAll<HTMLElement>('main [data-tappa]')].flatMap((el) => {
+		this.carte = [...document.querySelectorAll<HTMLElement>('main [data-tappa]')].flatMap((el): Carta[] => {
 			const id = el.dataset.tappa as IdTappa;
 			if (id === 'inizio') return [];
-			const tela = document.createElement('canvas');
-			tela.className = 'forma';
-			tela.ariaHidden = 'true';
-			return [{ el, id, tappa: indiceDi(id), tela, vista: -1 }];
+			const carta: Carta = { el, id, tappa: indiceDi(id), tela: null, vista: -1 };
+			if (id !== 'foglio-1120') {
+				carta.tela = document.createElement('canvas');
+				carta.tela.className = 'forma';
+				carta.tela.ariaHidden = 'true';
+			}
+			return [carta];
 		});
 		// la carta si ritaglia da sola quando cambia misura: finestra, lingua, testo
 		this.occhio = new ResizeObserver((voci) => {
@@ -283,9 +290,10 @@ export class Carte {
 	/** le sezioni diventano carte */
 	posa() {
 		for (const c of this.carte) {
-			c.el.prepend(c.tela);
 			c.el.dataset.carta = TAPPE[c.tappa].carta ?? '';
 			c.vista = -1;
+			if (!c.tela) continue;
+			c.el.prepend(c.tela);
 			this.occhio.observe(c.el);
 		}
 	}
@@ -293,7 +301,7 @@ export class Carte {
 	togli() {
 		this.occhio.disconnect();
 		for (const { el, tela } of this.carte) {
-			tela.remove();
+			tela?.remove();
 			el.style.removeProperty('--vista');
 			delete el.dataset.carta;
 			el.removeAttribute('data-davanti');
@@ -325,7 +333,7 @@ export class Carte {
 		const w = el.offsetWidth;
 		const h = el.offsetHeight;
 		// aperta con "Leggi tutto" la sezione sta nel foglio: lì non è una carta
-		if (!w || !el.closest('main')) return;
+		if (!w || !tela || id === 'foglio-1120' || !el.closest('main')) return;
 		const d = Math.min(2, devicePixelRatio);
 		tela.width = (w + BORDO * 2) * d;
 		tela.height = (h + BORDO * 2) * d;

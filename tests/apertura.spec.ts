@@ -1,8 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { alMondo, alTavolo, annotaViste, colpo, documento, errori, fermiA, giaVista, html, PRONTO, scena, tempo, vista } from './aiuto';
-
-const CODICE = '**/_astro/pagina.*.js';
-const FILM = '**/_astro/apertura.*.js';
+import { alMondo, alTavolo, annotaViste, CODICE, colpo, documento, errori, fermiA, FILM, giaVista, html, pesanti, PRONTO, scena, tempo, vista } from './aiuto';
 
 for (const [nome, viewport] of [
 	['desktop', { width: 1440, height: 900 }],
@@ -55,14 +52,11 @@ test('un altro giorno si riparte dal tavolo, senza rivedere il film', async ({ p
 
 test('con movimento ridotto si vede subito la pagina e non si scarica il mondo', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	const pesanti: string[] = [];
-	page.on('request', (r) => {
-		if (/\/_astro\/(pagina\.|apertura\.|tavolo)/.test(r.url())) pesanti.push(r.url());
-	});
+	const scaricati = pesanti(page);
 	await page.goto('/');
 	await documento(page);
 	await page.waitForLoadState('networkidle');
-	expect(pesanti).toEqual([]);
+	expect(scaricati).toEqual([]);
 	await expect(page.locator('[data-attraversa]')).toBeVisible();
 });
 
@@ -112,15 +106,12 @@ test('senza WebGL resta la pagina, senza immagini sostitutive', async ({ page })
 			return tipo.startsWith('webgl') ? null : originale.call(this, tipo as '2d', opzioni);
 		} as typeof originale;
 	});
-	const pesanti: string[] = [];
-	page.on('request', (r) => {
-		if (/\/_astro\/(pagina|apertura)\./.test(r.url())) pesanti.push(r.url());
-	});
+	const scaricati = pesanti(page);
 	await page.goto('/');
 	await documento(page);
 	await expect(page.locator('[data-attraversa]')).toBeHidden();
 	await expect(page.locator('.mondo [role="status"]')).toBeEmpty();
-	expect(pesanti).toEqual([]);
+	expect(scaricati).toEqual([]);
 });
 
 test('nell’apertura la tastiera non finisce sotto il foglio, ed Esc entra', async ({ page }) => {
@@ -180,10 +171,10 @@ test('dalla pagina di un progetto, "Torna all’apertura" è un link vero', asyn
 	await scena(page, 'da-scrivere');
 });
 
-test('senza JavaScript si legge tutto', async ({ browser }) => {
-	const context = await browser.newContext({ javaScriptEnabled: false });
+test('senza JavaScript si legge tutto', async ({ browser, baseURL }) => {
+	const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
 	const page = await context.newPage();
-	await page.goto('http://localhost:4329/');
+	await page.goto('/');
 	await expect(html(page)).not.toHaveAttribute('data-vista');
 	await expect(page.locator('.mondo .tela')).toBeHidden();
 	await expect(page.locator('h1')).toBeVisible();
@@ -280,8 +271,8 @@ test('sul tavolo anche la tastiera scrive e cancella', async ({ page }) => {
 	await scena(page, 'da-scrivere');
 });
 
-test('sul telefono scrive il dito', async ({ browser }) => {
-	const context = await browser.newContext({ baseURL: 'http://localhost:4329', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+test('sul telefono scrive il dito', async ({ browser, baseURL }) => {
+	const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 	const page = await context.newPage();
 	await alTavolo(page);
 	const cdp = await context.newCDPSession(page);

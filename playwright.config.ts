@@ -24,7 +24,13 @@ export default defineConfig({
 		// WebGL screenshots even when the interactive browser is smooth.
 		launchOptions: process.platform === 'win32' ? { args: ['--use-angle=d3d11'] } : {},
 	},
-	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+	projects: [
+		{
+			name: 'chromium',
+			// On CI the CPU draws: a quarter of the pixels, with the same layout.
+			use: { ...devices['Desktop Chrome'], deviceScaleFactor: process.env.CI ? 0.5 : 1 },
+		},
+	],
 	// Dedicated port + no reuse so the run always hits the built preview, never a
 	// stray `astro dev` server (whose images are unoptimised /@fs/ paths).
 	webServer: {

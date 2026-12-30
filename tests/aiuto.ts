@@ -12,6 +12,18 @@ declare global {
 /** quanto può metterci il mondo a comparire. Dove i test girano senza scheda grafica disegna il processore, e ci vuole di più */
 export const PRONTO = process.env.CI ? 120_000 : 30_000;
 
+/** i file del mondo e dell'apertura. Il compilatore può dividere il codice del mondo in uno o due file */
+export const CODICE = /\/_astro\/(pagina|paesaggio)\.[\w-]+\.js$/;
+export const FILM = /\/_astro\/apertura\.[\w-]+\.js$/;
+/** tutto ciò che chi legge la pagina non deve scaricare. Riempie la lista man mano */
+export function pesanti(page: Page) {
+	const lista: string[] = [];
+	page.on('request', (r) => {
+		if (CODICE.test(r.url()) || FILM.test(r.url()) || /\/_astro\/(tavolo|pergamena)/.test(r.url())) lista.push(r.url());
+	});
+	return lista;
+}
+
 export const html = (page: Page) => page.locator('html');
 export const vista = (page: Page, quale: 'attesa' | 'apertura' | 'mondo') =>
 	expect(html(page)).toHaveAttribute('data-vista', quale, { timeout: PRONTO });

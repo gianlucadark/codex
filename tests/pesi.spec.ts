@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib';
 import { test, expect, type Page } from '@playwright/test';
-import { giaEntrato, giaVista, scena, vista } from './aiuto';
+import { CODICE, giaEntrato, giaVista, scena, vista } from './aiuto';
 
 /** Limiti concordati, in KB. Il testo conta compresso, come viaggia. */
 const LIMITI = { primaSchermata: 250, codiceMondo: 200, immaginiMondo: { computer: 900, telefono: 500 }, codiceApertura: 25, immaginiApertura: { computer: 120, telefono: 40 } };
@@ -35,9 +35,9 @@ for (const [nome, viewport] of [
 	['computer', { width: 1440, height: 810 }],
 	['telefono', { width: 390, height: 844 }],
 ] as const) {
-	test(`${nome}: pesi dentro i limiti`, async ({ browser }, info) => {
-		const apri = async (memoria: (p: Page) => Promise<unknown>, blocca?: string) => {
-			const context = await browser.newContext({ viewport, baseURL: 'http://localhost:4329' });
+	test(`${nome}: pesi dentro i limiti`, async ({ browser, baseURL }, info) => {
+		const apri = async (memoria: (p: Page) => Promise<unknown>, blocca?: RegExp) => {
+			const context = await browser.newContext({ viewport, baseURL });
 			const page = await context.newPage();
 			if (blocca) await page.route(blocca, () => {});
 			await memoria(page);
@@ -49,7 +49,7 @@ for (const [nome, viewport] of [
 		};
 
 		// la prima schermata: tutto quello che arriva prima del codice del mondo
-		const prima = await apri(giaEntrato, '**/_astro/pagina.*.js');
+		const prima = await apri(giaEntrato, CODICE);
 		await prima.page.goto('/');
 		await vista(prima.page, 'attesa');
 		await prima.page.waitForTimeout(1200);

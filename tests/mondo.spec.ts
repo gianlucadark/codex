@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { TAPPE } from '../src/mondo/tappe';
-import { alMondo, annotaViste, colpo, daLeggere, documento, errori, fermiA, giaEntrato, html, PRONTO, vista } from './aiuto';
+import { alMondo, annotaViste, colpo, daLeggere, documento, errori, fermiA, giaEntrato, html, pesanti, PRONTO, vista } from './aiuto';
 
 const QUANTE = TAPPE.length;
 
@@ -42,7 +42,9 @@ const confronta = (page: Page, a: [number, number], b: [number, number]) =>
 		return { media: (somma * 4) / p.length, luce: Math.abs(luce * 4) / p.length };
 	}, [a, b] as const);
 
-test('dove il giro ricomincia non si vede stacco', async ({ page }) => {
+test('dove il giro ricomincia non si vede stacco', async ({ browser, baseURL }) => {
+	// a piena risoluzione anche dove gli altri test la dimezzano: qui si misura il disegno
+	const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
 	await alMondo(page);
 	await fermiA(page, 0);
 	const giuntura = await confronta(page, [11.9995, 4], [0, 4]);
@@ -52,6 +54,7 @@ test('dove il giro ricomincia non si vede stacco', async ({ page }) => {
 	expect(altrove.media).toBeGreaterThan(tremolio.media * 4);
 	expect(giuntura.media).toBeLessThan(tremolio.media * 1.3);
 	expect(giuntura.luce).toBeLessThan(1.5);
+	await page.close();
 });
 
 test('ogni ancora porta alla sua tappa, e l’indirizzo resta quello', async ({ page }) => {
@@ -287,15 +290,12 @@ test('se la scheda grafica si arrende nel mondo, si resta sulla stessa sezione d
 });
 
 test('la pagina da leggere scorre e non scarica il mondo', async ({ page }) => {
-	const pesanti: string[] = [];
-	page.on('request', (r) => {
-		if (/\/_astro\/(pagina\.|apertura\.|tavolo)/.test(r.url())) pesanti.push(r.url());
-	});
+	const scaricati = pesanti(page);
 	await daLeggere(page);
 	await page.goto('/');
 	await documento(page);
 	await page.mouse.move(200, 200);
 	await page.mouse.wheel(0, 700);
 	await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
-	expect(pesanti).toEqual([]);
+	expect(scaricati).toEqual([]);
 });

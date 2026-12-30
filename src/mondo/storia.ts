@@ -28,6 +28,8 @@ export class Storia {
 	private readonly titolo = document.title;
 	/** il progetto aperto, se è un progetto */
 	private aperto: string | null = null;
+	/** si è già chiesto di tornare indietro: un secondo avviso di chiusura non deve portare fuori dal sito */
+	private torna = false;
 	/** rimette a posto la sezione aperta con "Leggi tutto" */
 	private riponi: (() => void) | null = null;
 
@@ -112,10 +114,13 @@ export class Storia {
 		this.riponi?.();
 		this.riponi = null;
 		// chiuso con il pulsante o con Esc: vale come il tasto Indietro
-		if (this.aperto && progettoDaIndirizzo(location)) history.back();
+		if (this.torna || !this.aperto || !progettoDaIndirizzo(location)) return;
+		this.torna = true;
+		history.back();
 	}
 
 	private indietro() {
+		this.torna = false;
 		const id = progettoDaIndirizzo(location);
 		if (id) {
 			void this.apri(id, { nuovo: false });

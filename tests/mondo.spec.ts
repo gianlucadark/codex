@@ -172,6 +172,34 @@ test('un progetto si apre sopra il mondo, e Indietro riporta alla stessa tappa',
 	expect(await page.evaluate(() => 'stessa' in window)).toBe(true);
 });
 
+test('chiudere un progetto fa un passo indietro solo, anche se l’avviso di chiusura arriva due volte', async ({ page }) => {
+	await alMondo(page, 'orbit');
+	await fermiA(page, 2);
+	await page.locator('[data-tappa="orbit"] a[href*="/progetti/orbit"]').first().click();
+	const foglio = page.locator('[data-foglio]');
+	await expect(foglio).toBeVisible();
+	// succede con Indietro, Avanti ed Esc in rapida successione su un computer sotto sforzo
+	const passi = await foglio.evaluate(async (f: HTMLDialogElement) => {
+		let passi = 0;
+		const indietro = history.back.bind(history);
+		history.back = () => {
+			passi++;
+			indietro();
+		};
+		f.close();
+		f.dispatchEvent(new Event('close'));
+		await new Promise((ok) => setTimeout(ok, 500));
+		return passi;
+	});
+	expect(passi).toBe(1);
+	await expect(page).toHaveURL(/#orbit$/);
+	// e il giro dopo funziona come il primo
+	await page.goForward();
+	await expect(foglio).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page).toHaveURL(/#orbit$/);
+});
+
 test('"Leggi tutto" apre la sezione intera e la rimette al suo posto', async ({ page }) => {
 	await alMondo(page, 'chi-sono');
 	await fermiA(page, 1);

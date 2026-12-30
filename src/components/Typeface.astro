@@ -1,16 +1,17 @@
 ---
 import SectionHeader from './SectionHeader.astro';
 import Bilingual from './Bilingual.astro';
+import LeggiTutto from './LeggiTutto.astro';
 import { facts, stages, features } from '../data/typeface';
 
 const space = String.fromCharCode(0x200b);
 ---
 
-<section id="font" class="foglio typeface" aria-label="Gianluca Hand">
+<section id="font" class="foglio typeface" aria-label="Gianluca Hand" data-tappa="font">
 	<SectionHeader latin="Manus auctoris" it="La mia calligrafia" en="My handwriting" folio="f. III v" />
 	<div class="specimen-sheet">
 		<div class="specimen-title">
-			<h3 class="hand-bold">Gianluca Hand</h3>
+			<h3 class="hand-bold" data-resto>Gianluca Hand</h3>
 			<p><Bilingual it="Ho digitalizzato la mia scrittura, lettera per lettera. Anche qui ogni tratto conserva le piccole irregolarità della mano." en="I digitised my handwriting letter by letter. Each stroke still carries the small irregularities of the hand." /></p>
 			<dl>{facts.map(f=><div><dt>{f.value}</dt><dd><Bilingual it={f.it} en={f.en} /></dd></div>)}</dl>
 		</div>
@@ -20,15 +21,16 @@ const space = String.fromCharCode(0x200b);
 				<input type="text" class="scrittoio-input hand-bold" id="writing-line" maxlength="80" autocomplete="off" spellcheck="false" placeholder={space} />
 				<span class="hint hand-bold" aria-hidden="true"><Bilingual it="Scrivi qui…" en="Write here…" /></span>
 			</div>
-			<p class="alphabet hand-bold" aria-hidden="true">Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Qq Rr Ss Tt Uu Vv Ww Xx Yy Zz</p>
+			<p class="alphabet hand-bold" aria-hidden="true" data-resto>Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Qq Rr Ss Tt Uu Vv Ww Xx Yy Zz</p>
 		</div>
 	</div>
-	<details>
+	<details data-resto>
 		<summary><Bilingual it="Dal foglio al font" en="From paper to type" /></summary>
 		<div class="notes">
 			{[...stages, ...features].map(note=><div><h3><Bilingual it={note.it} en={note.en} /></h3><p><Bilingual it={note.itText} en={note.enText} /></p></div>)}
 		</div>
 	</details>
+	<LeggiTutto />
 </section>
 
 <style>

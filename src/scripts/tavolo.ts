@@ -36,10 +36,14 @@ export function initTavolo() {
 	const compact = matchMedia(COMPACT);
 	let stop: (() => void) | null = null;
 
-	const apply = () => {
+	// In the world view the desk is not laid out: it is set up as soon as it has a size.
+	const sized = new ResizeObserver(() => {
+		if (!desk.clientWidth) return;
+		sized.disconnect();
 		stop?.();
 		stop = live(desk, compact.matches);
-	};
+	});
+	const apply = () => sized.observe(desk);
 	compact.addEventListener('change', apply);
 	apply();
 }

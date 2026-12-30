@@ -1,7 +1,9 @@
 ---
 import Bilingual from './Bilingual.astro';
 import Foglio from './Foglio.astro';
+import CartaProgetto from './CartaProgetto.astro';
 import { projects } from '../data/projects';
+import { TAPPE } from '../mondo/tappe';
 import compasso from '../assets/bottega/compasso.webp';
 import penna from '../assets/bottega/penna.webp';
 
@@ -20,7 +22,7 @@ const tools = [
 ];
 ---
 <section id="progetti" class="works" aria-labelledby="works-title">
-	<header class="bench-heading">
+	<header class="bench-heading" data-resto>
 		<div class="heading-copy">
 			<p class="imprint rubric" lang="la">Tabulae inventionum</p>
 			<h2 id="works-title"><Bilingual it="Opere scelte" en="Selected works" /></h2>
@@ -40,7 +42,7 @@ const tools = [
 			</div>
 		</div>
 	</header>
-	<div class="bench-window" data-bench-window id="banco-progetti">
+	<div class="bench-window" data-bench-window id="banco-progetti" data-resto>
 		<div class="desk" data-tavolo>
 			<ul class="sheets" role="list">
 				{projects.map((project, index) => <Foglio {project} {index} {...places[index % places.length]} />)}
@@ -52,6 +54,10 @@ const tools = [
 				</div>
 			))}
 		</div>
+	</div>
+	{/* the same works as cards, in the order they are met in the world */}
+	<div class="carte-progetti" data-mondo>
+		{TAPPE.flatMap((t) => projects.filter((p) => p.slug === t.id)).map((project) => <CartaProgetto {project} />)}
 	</div>
 </section>
 

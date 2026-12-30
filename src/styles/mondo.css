@@ -1,0 +1,1066 @@
+/*
+ * La vista mondo. Le sezioni della pagina diventano carte posate davanti al paesaggio:
+ * stesso HTML, stessi link, un'altra impaginazione. Tutto vale solo sotto html[data-vista],
+ * messo da avvio.ts; senza, la pagina è quella di sempre. In stampa si stampa la pagina.
+ *
+ *   data-vista="attesa"    il foglio col nome, mentre il mondo si prepara
+ *   data-vista="apertura"  la penna scrive; data-scena dice a che punto è (vedi apertura/guida.ts)
+ *   data-vista="mondo"     si viaggia fra le tappe
+ *
+ *   data-tappa   sezione che diventa una carta        data-mondo   c'è solo sulle carte
+ *   data-resto   sulla carta non ci sta (="stretto": solo sulle carte piccole)
+ */
+
+.solo-lettori {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+[data-mondo],
+.mondo > :not(.solo-lettori, .attraversa),
+.foglio-aperto:not([open]) {
+	display: none;
+}
+.corto {
+	display: none;
+}
+
+.pillola,
+.attraversa {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 44px;
+	padding: 0.3rem 1.25rem;
+	border: 1px solid #7c2f1799;
+	border-radius: 99px;
+	background: #f4e6c680;
+	color: #7c2f17;
+	font: 500 1.08rem/1.2 var(--font-garamond), Georgia, serif;
+	text-decoration: none;
+	cursor: pointer;
+	transition:
+		background 0.2s,
+		color 0.2s;
+}
+.pillola.piena,
+.attraversa {
+	border-color: #7c2f17;
+	background: #7c2f17;
+	color: #f7ebce;
+}
+.pillola:hover {
+	background: #7c2f17;
+	color: #f7ebce;
+}
+.pillola.piena:hover,
+.attraversa:hover {
+	border-color: #2f2012;
+	background: #2f2012;
+}
+/* dalla pagina al mondo */
+.attraversa {
+	position: fixed;
+	z-index: 40;
+	right: 22px;
+	bottom: 20px;
+	white-space: nowrap;
+	box-shadow: 0 6px 20px #2f201240;
+}
+.attraversa[hidden] {
+	display: none;
+}
+.attraversa[aria-busy='true'] {
+	opacity: 0.7;
+	cursor: progress;
+}
+
+@media print {
+	.mondo {
+		display: none;
+	}
+}
+
+@media screen {
+	/* ── la tela e la finestra ferma ─────────────────────────────────────────── */
+	html[data-vista],
+	html[data-vista] body {
+		height: 100%;
+		overflow: hidden;
+		overscroll-behavior: none;
+	}
+	html:is([data-vista='mondo'], [data-vista='apertura']) {
+		touch-action: pinch-zoom;
+
+		& body,
+		& body * {
+			touch-action: pinch-zoom;
+		}
+		& .mondo > .tela {
+			display: block;
+			position: fixed;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			animation: tela 0.5s ease-out;
+		}
+		& main.codex {
+			position: static;
+			min-height: 0;
+			overflow: visible;
+			isolation: auto;
+			background: none;
+		}
+		& .attraversa {
+			display: none;
+		}
+	}
+	@keyframes tela {
+		from {
+			opacity: 0;
+		}
+	}
+
+	/* ── l'attesa: un foglio con il nome, mai uno schermo vuoto ──────────────── */
+	html[data-vista='attesa'] {
+		& main.codex > :not(.hero),
+		& .hero :is(.running, .drawing, a),
+		& .attraversa {
+			display: none;
+		}
+		& .hero.foglio {
+			display: grid;
+			place-content: center;
+			min-height: 100svh;
+			padding-block: 80px;
+		}
+		& .hero .spread {
+			display: block;
+			margin: 0;
+		}
+		& .hero .opening::after {
+			content: '';
+			display: block;
+			width: min(260px, 60vw);
+			height: 2px;
+			margin-top: 26px;
+			background: var(--accent-ink);
+			transform-origin: left;
+			animation: attesa 1.8s ease-in-out infinite;
+		}
+	}
+	@keyframes attesa {
+		0% {
+			scale: 0 1;
+		}
+		60%,
+		100% {
+			scale: 1 1;
+		}
+		100% {
+			opacity: 0;
+		}
+	}
+
+	/* ── il menu, leggero sul paesaggio ──────────────────────────────────────── */
+	html[data-vista] .front-nav {
+		border: 0;
+		background: none;
+		padding-inline: 34px 22px;
+	}
+	html[data-vista='mondo'] .front-nav {
+		background: linear-gradient(#e9dab8f5 45%, #e9dab800);
+		height: 92px;
+		padding-bottom: 20px;
+		pointer-events: none;
+
+		& > * {
+			pointer-events: auto;
+		}
+	}
+	/* prima di entrare resta solo la lingua, sempre nello stesso punto */
+	html:is([data-vista='attesa'], [data-vista='apertura']) .front-nav {
+		pointer-events: none;
+
+		& > :not(.lang) {
+			visibility: hidden;
+		}
+		& .lang {
+			pointer-events: auto;
+		}
+	}
+
+	html:is([data-vista='attesa'], [data-vista='apertura']) .mondo > .salta {
+		display: block;
+		position: fixed;
+		z-index: 51;
+		top: 14px;
+		right: 127px;
+		min-height: 44px;
+		padding: 0.4rem 1.3rem;
+		border: 1px solid #7c2f1799;
+		border-radius: 99px;
+		background: #f4e6c680;
+		color: #7c2f17;
+		font: italic 1.12rem/1.2 var(--font-garamond), Georgia, serif;
+		cursor: pointer;
+		transition:
+			opacity 0.5s,
+			visibility 0.5s,
+			background 0.2s,
+			color 0.2s;
+	}
+	/* mentre va da sola si salta, dal tavolo si entra */
+	html[data-scena]:not([data-scena='film']) .salta .film,
+	html:is(:not([data-scena]), [data-scena='film']) .salta .mano {
+		display: none;
+	}
+	/* sul legno scuro: chiari su un velo d'ombra */
+	html[data-vista='apertura'] {
+		& .mondo > .salta,
+		& .front-nav .lang {
+			border-color: transparent;
+			border-radius: 99px;
+			background: #1c1006a6;
+			box-shadow: 0 0 0 1px #f7ebce99;
+			color: #f7ebce;
+		}
+		& .mondo > .salta:hover {
+			background: #f7ebce;
+			color: #2f2012;
+		}
+		& .front-nav .lang-btn {
+			color: inherit;
+
+			&:is(:hover, .active) {
+				color: #ffc98a;
+			}
+		}
+		& :focus-visible {
+			outline-color: #ffc98a;
+		}
+		&[data-scena='entra'] .mondo > .salta {
+			opacity: 0;
+			visibility: hidden;
+			transition-duration: 0.2s;
+		}
+		/* fermi sul tavolo: un invito, che poi si toglie di mezzo */
+		& .mondo > .guida {
+			display: grid;
+			position: fixed;
+			z-index: 3;
+			inset: auto 0 22px;
+			justify-items: center;
+			padding-inline: 14px;
+			pointer-events: none;
+		}
+		& .guida p {
+			grid-area: 1 / 1;
+			margin: 0;
+			padding: 0.35rem 1.25rem 0.45rem;
+			border-radius: 99px;
+			background: #1c1006a6;
+			color: #f7ebce;
+			font: italic 1.3rem/1.3 var(--font-garamond), Georgia, serif;
+			text-align: center;
+			opacity: 0;
+			visibility: hidden;
+			transform: translateY(8px);
+			transition:
+				opacity 0.45s,
+				visibility 0.45s,
+				transform 0.45s;
+		}
+		&[data-scena='da-scrivere'] .guida .primo,
+		&[data-scena='scritto'] .guida .dopo {
+			opacity: 1;
+			visibility: visible;
+			transform: none;
+			transition-delay: 0.25s;
+		}
+	}
+
+	@media (max-width: 940px) {
+		html[data-vista] .mondo > .salta {
+			top: 9px;
+			right: 167px;
+		}
+	}
+
+	/* ── le tacche: dove si è nel giro ───────────────────────────────────────── */
+	html[data-vista='mondo'] .mondo > .tacche {
+		display: grid;
+		position: fixed;
+		z-index: 3;
+		right: 14px;
+		top: 50%;
+		translate: 0 -50%;
+		justify-items: end;
+	}
+	.tacche {
+		& :is(a, button) {
+			position: relative;
+			display: block;
+			width: 38px;
+			height: 30px;
+			padding: 0;
+			border: 0;
+			background: none;
+			color: #5b4026;
+			cursor: pointer;
+		}
+		& a::before {
+			content: '';
+			position: absolute;
+			right: 8px;
+			top: 14px;
+			width: 13px;
+			height: 2px;
+			background: currentColor;
+			transition: width 0.25s;
+		}
+		& a[aria-current]::before {
+			width: 27px;
+			height: 3px;
+			background: #7c2f17;
+		}
+		& :is(a, button) > span {
+			position: absolute;
+			right: 46px;
+			top: 1px;
+			padding: 2px 12px;
+			border-radius: 99px;
+			background: #2f2012;
+			color: #f4e6c6;
+			font: 500 1.02rem/1.5 var(--font-garamond), Georgia, serif;
+			white-space: nowrap;
+			opacity: 0;
+			pointer-events: none;
+		}
+		& :is(a, button):is(:hover, :focus-visible) > span {
+			opacity: 1;
+		}
+		& .documento {
+			height: 44px;
+			margin-top: 6px;
+		}
+		& .documento > span {
+			top: 8px;
+		}
+		& svg {
+			position: absolute;
+			right: 7px;
+			top: 12px;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 1.6;
+			stroke-linejoin: round;
+		}
+		& .documento:hover {
+			color: #7c2f17;
+		}
+	}
+	html[data-vista='mondo'] .mondo > .invito {
+		display: block;
+		position: fixed;
+		inset: auto 0 22px;
+		margin: 0;
+		text-align: center;
+		color: #2f2012;
+		font-size: 1.35rem;
+		font-style: italic;
+		pointer-events: none;
+		text-shadow:
+			0 0 8px #eee1c3,
+			0 0 8px #eee1c3,
+			0 0 14px #eee1c3,
+			0 0 14px #eee1c3;
+	}
+
+	/* ── le carte ────────────────────────────────────────────────────────────── */
+	html:is([data-vista='mondo'], [data-vista='apertura']) main.codex {
+		/* il nome sta già nel cielo: qui resta per chi ascolta la pagina e per i motori di ricerca */
+		& > .hero {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			padding: 0;
+			overflow: hidden;
+			clip-path: inset(50%);
+
+			& :is(a, figure, .running) {
+				display: none;
+			}
+		}
+		& > .works,
+		& .carte-progetti {
+			display: contents;
+		}
+		& [data-resto=''] {
+			display: none !important;
+		}
+		& [data-mondo]:not(.carte-progetti) {
+			display: block;
+		}
+
+		& [data-tappa] {
+			--vista: 0;
+			position: fixed;
+			z-index: 1;
+			bottom: 4vh;
+			width: min(37vw, 520px);
+			max-width: none;
+			margin: 0;
+			padding: 26px 40px 22px;
+			border: 0;
+			color: #2f2012;
+			font-size: 1.2rem;
+			font-weight: 400;
+			line-height: 1.42;
+			opacity: var(--vista);
+			transform: translateY(calc((1 - var(--vista)) * 26px));
+			pointer-events: none;
+
+			&[data-davanti] {
+				pointer-events: auto;
+			}
+			&[data-carta='sinistra'] {
+				left: 3vw;
+			}
+			&[data-carta='destra'] {
+				right: 5vw;
+			}
+			&[data-carta='basso'] {
+				bottom: 0;
+				left: 50%;
+				width: min(92vw, 1060px);
+				margin-left: calc(min(92vw, 1060px) / -2);
+				padding: 40px 60px 26px;
+				text-align: center;
+			}
+
+			& > .forma {
+				position: absolute;
+				inset: -30px;
+				z-index: -1;
+				width: calc(100% + 60px);
+				height: calc(100% + 60px);
+				pointer-events: none;
+			}
+
+			/* testo */
+			& :is(p, ul, dl, dd, dt, h2, h3) {
+				margin: 0;
+				padding: 0;
+			}
+			& :is(h2, .titolo) {
+				color: #2f2012;
+				font:
+					400 clamp(2rem, 3.5vw, 3.7rem) / 1.02 var(--font-hand),
+					cursive;
+				letter-spacing: 0;
+				text-shadow: 0 0 0.6px currentColor;
+			}
+			& h3:not(.titolo, .invito-lettera) {
+				color: #7c2f17;
+				font:
+					400 1.3rem/1.25 var(--font-garamond),
+					Georgia,
+					serif;
+				text-shadow: none;
+			}
+			& p {
+				max-width: none;
+				margin-top: 0.7rem;
+				font-size: 1.2rem;
+				line-height: 1.42;
+			}
+			& :is(.frase, .incipit, .specimen-title p, .invito-lettera) {
+				margin-top: 0.7rem;
+				color: inherit;
+				text-shadow: none;
+				font:
+					400 clamp(1.25rem, 1.6vw, 1.55rem) / 1.32 var(--font-garamond),
+					Georgia,
+					serif;
+			}
+			& .meta {
+				margin-top: 0.45rem;
+				color: #5b4026;
+				font-size: 1.1rem;
+				font-style: italic;
+				letter-spacing: 0;
+				text-transform: none;
+			}
+			& .pillola {
+				margin-top: 0.4rem;
+				padding: 0.35rem 1.35rem;
+				font-size: 1.12rem;
+			}
+			& .heading {
+				display: block;
+				margin: 0;
+			}
+			& :is(.spread, .specimen-sheet, .contact-grid) {
+				display: block;
+				margin: 0;
+				padding: 0;
+				border: 0;
+			}
+			& dl {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.6rem 1.9rem;
+				margin-top: 1.1rem;
+				border: 0;
+			}
+			&[data-carta='basso'] dl {
+				justify-content: center;
+			}
+			& dt {
+				color: #7c2f17;
+				font:
+					400 2rem/1 var(--font-hand),
+					cursive;
+				text-shadow: 0 0 0.6px currentColor;
+				white-space: nowrap;
+			}
+			& dd {
+				margin-top: 0.2rem;
+				font-size: 1.05rem;
+			}
+		}
+
+		/* sulle carte larghe "Leggi tutto" sta accanto al titolo: così restano basse e si vede il disegno */
+		& [data-carta='basso'] > p[data-mondo] {
+			position: absolute;
+			top: 34px;
+			right: 60px;
+			margin: 0;
+
+			& .pillola {
+				margin: 0;
+			}
+		}
+
+		/* ogni foglio ha la sua forma: il testo le fa posto */
+		& [data-tappa='orbit'] {
+			padding-left: 74px;
+		}
+		& [data-tappa='uxability'],
+		& [data-tappa='font'] {
+			padding-block: 36px 30px;
+		}
+		& :is([data-tappa='uxability-extension'], [data-tappa='portfolio-3d']) {
+			padding-top: 58px;
+		}
+
+		& [data-tappa='competenze'] {
+			& .grid {
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 1.2rem 1.6rem;
+				margin-top: 0.7rem;
+			}
+			& .group {
+				padding: 0;
+				border: 0;
+			}
+			& .bullet {
+				display: none;
+			}
+			& li {
+				display: block;
+				padding: 0;
+				font-size: 1.1rem;
+				line-height: 1.32;
+			}
+			& ul {
+				margin-top: 0.25rem;
+			}
+		}
+		& [data-tappa='font'] {
+			& .specimen-sheet {
+				display: grid;
+				grid-template-columns: auto 1fr;
+				align-items: end;
+				gap: 0.9rem 2.6rem;
+				margin-top: 0.7rem;
+			}
+			& .specimen-title {
+				display: contents;
+			}
+			& .specimen-title p {
+				grid-column: 1 / -1;
+				margin: 0;
+			}
+			& dl {
+				gap: 0.4rem 1.7rem;
+				margin: 0;
+				text-align: left;
+			}
+			& dt {
+				font:
+					italic 400 1.45rem/1 var(--font-garamond),
+					Georgia,
+					serif;
+				text-shadow: none;
+			}
+			& .writing {
+				display: flex;
+				align-items: center;
+				gap: 1.2rem;
+			}
+			& .writing label {
+				flex: none;
+				color: #7c2f17;
+				font:
+					italic 400 1.1rem/1.2 var(--font-garamond),
+					Georgia,
+					serif;
+				letter-spacing: 0;
+				text-transform: none;
+			}
+			& .guide {
+				flex: 1;
+				margin: 0;
+			}
+			& :is(.scrittoio-input, .hint) {
+				font-size: 2.1rem;
+				text-align: left;
+			}
+			& .scrittoio-input {
+				padding: 4px 2px;
+			}
+			& .hint {
+				top: 4px;
+			}
+		}
+		& [data-tappa='riconoscimenti'] {
+			& .grid {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				gap: 1.6rem;
+				max-width: none;
+				margin: 0.9rem 0 0;
+			}
+			& .award {
+				display: grid;
+				grid-template-columns: 104px 1fr;
+				align-items: center;
+				gap: 14px;
+				text-align: left;
+			}
+			& .plate {
+				padding: 4px;
+				box-shadow: none;
+			}
+			& .plate::after,
+			& .seal {
+				display: none;
+			}
+			& .zoom-hint {
+				opacity: 1;
+				top: auto;
+				left: auto;
+				right: 3px;
+				bottom: 3px;
+				width: 22px;
+				height: 22px;
+				font-size: 13px;
+			}
+			& figcaption {
+				display: block;
+				margin: 0;
+				text-align: left;
+			}
+			& .title {
+				display: block;
+				color: #7c2f17;
+				font:
+					400 1.3rem/1.15 var(--font-garamond),
+					Georgia,
+					serif;
+				letter-spacing: 0;
+				text-shadow: none;
+			}
+			& .meta {
+				display: block;
+				font-size: 1rem;
+				line-height: 1.25;
+			}
+		}
+		& [data-tappa='contatti'] {
+			& ul {
+				margin-top: 0.7rem;
+			}
+			& li {
+				display: flex;
+				flex-direction: row;
+				align-items: center;
+				gap: 12px;
+				padding: 2px 0;
+				border: 0;
+			}
+			& .key {
+				display: none;
+			}
+			& li a {
+				padding: 5px 0;
+				border: 0;
+				color: #7c2f17;
+				font-size: 1.2rem;
+				text-decoration: underline;
+				text-underline-offset: 4px;
+			}
+			& .copy-btn {
+				min-height: 32px;
+			}
+			/* il francobollo sta in alto nella busta larga e in basso in quella stretta: il testo gli lascia il posto */
+			& h2 {
+				padding-right: 76px;
+			}
+		}
+	}
+	/* fuori dalla pagina che scorre, niente aspetta di essere scoperto scorrendo */
+	html[data-vista] [data-reveal],
+	html[data-vista] [data-reveal] > * {
+		opacity: 1 !important;
+		scale: none !important;
+		animation: none !important;
+	}
+
+	/* ── il foglio aperto: un progetto intero, o una sezione con "Leggi tutto" ─ */
+	html[data-vista='mondo'] .foglio-aperto[open] {
+		display: block;
+		width: min(1080px, 94vw);
+		min-height: 0;
+		max-height: 92vh;
+		margin: auto;
+		padding: 0;
+		border: 0;
+		overflow: auto;
+		overscroll-behavior: contain;
+		box-shadow: 0 30px 100px #1c0f06cc;
+
+		&,
+		& * {
+			touch-action: pan-y pinch-zoom;
+		}
+		&::backdrop {
+			background: #2a180b99;
+		}
+		& .foglio {
+			width: auto;
+			padding: 14px clamp(20px, 6vw, 76px) 60px;
+		}
+		& .running {
+			padding-top: 4px;
+			justify-content: flex-end;
+		}
+		& :is(.index-link, .forma) {
+			display: none;
+		}
+		& h1,
+		& h2 {
+			font-size: clamp(40px, 5.4vw, 72px);
+		}
+		& .prose h2,
+		& .scheda h2 {
+			font-size: clamp(27px, 2.4vw, 34px);
+		}
+	}
+	.testata {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 12px 16px 14px clamp(20px, 6vw, 76px);
+		background: linear-gradient(#ece0c6 74%, #ece0c600);
+
+		& .lang {
+			display: flex;
+			align-items: center;
+			margin-left: auto;
+		}
+		& .lang-btn {
+			min-width: 44px;
+			min-height: 44px;
+			padding: 0;
+			border: 0;
+			background: none;
+			color: var(--ink);
+			font:
+				400 26px/1 var(--font-hand),
+				cursive;
+			text-transform: uppercase;
+			cursor: pointer;
+		}
+		& .lang-btn.active {
+			color: var(--accent-ink);
+			text-decoration: underline;
+			text-underline-offset: 5px;
+		}
+	}
+}
+
+/* ── finestre strette ──────────────────────────────────────────────────────── */
+@media screen and (max-width: 1295px) {
+	html:is([data-vista='mondo'], [data-vista='apertura']) main.codex [data-tappa='contatti'] {
+		& h2 {
+			padding-right: 0;
+		}
+		& [data-mondo] {
+			padding-right: 112px;
+		}
+	}
+	/* le pieghe della busta restano libere */
+	html[data-vista] main.codex [data-tappa='contatti'][data-carta][data-carta] {
+		padding-bottom: 34px;
+	}
+}
+@media screen and (max-width: 900px) {
+	.lungo {
+		display: none;
+	}
+	.corto {
+		display: inline;
+	}
+	html[data-vista] .front-nav {
+		padding-inline: 16px 10px;
+	}
+	html[data-vista='mondo'] .front-nav {
+		height: 78px;
+		padding-bottom: 16px;
+	}
+	html[data-vista='mondo'] .mondo > .tacche {
+		right: 2px;
+		top: 84px;
+		translate: none;
+
+		& a {
+			height: 27px;
+		}
+	}
+	html:is([data-vista='mondo'], [data-vista='apertura']) main.codex {
+		& [data-resto='stretto'] {
+			display: none !important;
+		}
+		& [data-tappa]:is([data-carta='sinistra'], [data-carta='destra'], [data-carta='basso']) {
+			left: 14px;
+			right: 14px;
+			bottom: 16px;
+			width: auto;
+			margin: 0;
+			padding: 22px 24px 20px;
+			text-align: left;
+
+			& p {
+				font-size: 1.08rem;
+			}
+			& dl {
+				justify-content: start;
+				gap: 0.5rem 1.2rem;
+			}
+			& dt {
+				font-size: 1.6rem;
+			}
+			& dd {
+				font-size: 0.95rem;
+			}
+		}
+		& [data-tappa='orbit'][data-carta] {
+			padding-left: 52px;
+		}
+		& :is([data-tappa='uxability-extension'], [data-tappa='portfolio-3d'])[data-carta] {
+			padding-top: 52px;
+		}
+		& :is([data-tappa='uxability'], [data-tappa='font'])[data-carta] {
+			padding-block: 30px 26px;
+		}
+		& [data-tappa='competenze'] {
+			& .grid {
+				grid-template-columns: 1fr 1fr;
+				gap: 0.7rem 1.2rem;
+			}
+			& li {
+				font-size: 1rem;
+			}
+		}
+		& [data-tappa='riconoscimenti'] {
+			& .grid {
+				grid-template-columns: 1fr;
+				gap: 0.55rem;
+			}
+			& .award {
+				grid-template-columns: 74px 1fr;
+			}
+			& .title {
+				font-size: 1.18rem;
+			}
+		}
+		& [data-carta='basso'] > p[data-mondo] {
+			top: 16px;
+			right: 22px;
+		}
+		& [data-tappa='font'] {
+			& .specimen-sheet {
+				grid-template-columns: 1fr;
+			}
+			& .writing {
+				display: block;
+			}
+			& .guide {
+				width: 100%;
+				margin-top: 4px;
+			}
+			& dl {
+				display: none;
+			}
+			& > p[data-mondo] {
+				position: static;
+				margin-top: 0.8rem;
+			}
+		}
+	}
+	html:is([data-vista='mondo'], [data-vista='apertura']) main.codex [data-tappa='contatti'] li {
+		flex-wrap: wrap;
+		gap: 0 10px;
+
+		& a {
+			font-size: min(1.08rem, 4.4vw);
+		}
+	}
+	html[data-vista='mondo'] .foglio-aperto[open] {
+		width: 96vw;
+	}
+	.testata {
+		padding: 10px 10px 14px 16px;
+	}
+}
+
+/* telefono in orizzontale: la carta sta di lato come sul computer, più compatta, e lascia vedere il disegno */
+@media screen and (max-height: 520px) and (orientation: landscape) {
+	html:is([data-vista='mondo'], [data-vista='apertura']) main.codex {
+		& [data-resto='stretto'] {
+			display: none !important;
+		}
+		& [data-tappa]:is([data-carta='sinistra'], [data-carta='destra']) {
+			bottom: 10px;
+			width: min(54vw, 400px);
+			padding: 14px 20px 12px;
+		}
+		& [data-tappa][data-carta='sinistra'] {
+			left: 12px;
+			right: auto;
+		}
+		& [data-tappa][data-carta='destra'] {
+			left: auto;
+			right: 46px;
+		}
+		& [data-tappa][data-carta='basso'] {
+			left: 12px;
+			right: 46px;
+			bottom: 0;
+			width: auto;
+			margin: 0;
+			padding: 16px 40px 12px;
+		}
+		& [data-tappa='orbit'][data-carta] {
+			padding-left: 50px;
+		}
+		& :is([data-tappa='uxability-extension'], [data-tappa='portfolio-3d'])[data-carta] {
+			padding-top: 46px;
+		}
+		& :is([data-tappa='uxability'], [data-tappa='font'])[data-carta] {
+			padding-block: 22px 20px;
+		}
+		& [data-tappa][data-carta] {
+			& :is(h2, .titolo) {
+				font-size: 1.5rem;
+			}
+			& p {
+				margin-top: 0.3rem;
+				font-size: 0.95rem;
+				line-height: 1.3;
+			}
+			& :is(.frase, .incipit, .specimen-title p, .invito-lettera) {
+				font-size: 1.02rem;
+			}
+			& .meta {
+				margin-top: 0.2rem;
+				font-size: 0.92rem;
+			}
+			& [data-mondo] .pillola,
+			& .pillola {
+				margin-top: 0.2rem;
+				min-height: 38px;
+				font-size: 1rem;
+			}
+			& dl {
+				gap: 0.3rem 1.2rem;
+				margin-top: 0.5rem;
+			}
+			& dt {
+				font-size: 1.4rem;
+			}
+			& dd {
+				font-size: 0.88rem;
+			}
+			& h3:not(.titolo, .invito-lettera),
+			& .title {
+				font-size: 1.05rem;
+			}
+			& li {
+				font-size: 0.9rem;
+				line-height: 1.25;
+			}
+		}
+		& [data-tappa='competenze'] .grid {
+			grid-template-columns: repeat(4, 1fr);
+			gap: 0 1.2rem;
+			margin-top: 0.4rem;
+		}
+		& [data-tappa='riconoscimenti'] {
+			& .grid {
+				grid-template-columns: repeat(3, 1fr);
+				gap: 1rem;
+				margin-top: 0.4rem;
+			}
+			& .award {
+				grid-template-columns: 56px 1fr;
+				gap: 8px;
+			}
+		}
+		& [data-tappa='font'] {
+			& .writing {
+				display: flex;
+			}
+			& dl {
+				display: none;
+			}
+		}
+		& [data-tappa='contatti'] li a {
+			font-size: 0.98rem;
+		}
+	}
+	html[data-vista='mondo'] .mondo > .tacche {
+		top: 60px;
+	}
+	html[data-vista='mondo'] .mondo > .tacche a {
+		height: 21px;
+
+		&::before {
+			top: 10px;
+		}
+	}
+	.tacche .documento {
+		height: 34px;
+		margin: 0;
+	}
+}

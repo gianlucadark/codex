@@ -31,13 +31,15 @@ interface Props {
 	/** Optional handwritten subtitle, shown under the running head. */
 	subtitleIt?: string;
 	subtitleEn?: string;
+	/** The stop this folio becomes in the world view (see src/mondo/tappe.ts). */
+	tappa?: string;
 }
 
-const { id, label, latin, it, en, folio, subtitleIt, subtitleEn } = Astro.props;
+const { id, label, latin, it, en, folio, subtitleIt, subtitleEn, tappa } = Astro.props;
 const hasSubtitle = Boolean(subtitleIt && subtitleEn);
 ---
 
-<section id={id} class="foglio" aria-label={label}>
+<section id={id} class="foglio" aria-label={label} data-tappa={tappa}>
 	<SectionHeader latin={latin} it={it} en={en} folio={folio} />
 	{
 		hasSubtitle && (

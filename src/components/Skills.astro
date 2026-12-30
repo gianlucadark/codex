@@ -1,10 +1,11 @@
 ---
 import SectionHeader from './SectionHeader.astro';
 import Bilingual from './Bilingual.astro';
+import LeggiTutto from './LeggiTutto.astro';
 import { skillGroups as groups } from '../data/skills';
 ---
 
-<section id="competenze" class="foglio" aria-label="Competenze">
+<section id="competenze" class="foglio" aria-label="Competenze" data-tappa="competenze">
 	<SectionHeader latin="Artes & instrumenta" it="Gli strumenti" en="The tools" folio="f. III r" />
 
 	<div class="grid" data-reveal="stagger">
@@ -12,15 +13,15 @@ import { skillGroups as groups } from '../data/skills';
 			groups.map((group) => (
 				<div class="group">
 					<h3 class="hand-bold">{group.title}</h3>
-					<p class="group-desc">
+					<p class="group-desc" data-resto>
 						<Bilingual it={group.descIt} en={group.descEn} />
 					</p>
-					<div class="rule" />
+					<div class="rule" data-resto />
 					<ul>
 						{group.items.map((item) => (
 							<li>
 								<span class="bullet" />
-								{item}
+								{typeof item === 'string' ? item : <Bilingual {...item} />}
 							</li>
 						))}
 					</ul>
@@ -28,6 +29,7 @@ import { skillGroups as groups } from '../data/skills';
 			))
 		}
 	</div>
+	<LeggiTutto />
 </section>
 
 <style>

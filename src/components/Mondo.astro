@@ -1,0 +1,126 @@
+---
+/**
+ * Il mondo disegnato: la tela, i comandi e i dati che servono per disegnarlo.
+ * I testi non stanno qui: sono le sezioni della pagina, che nella vista mondo diventano carte
+ * (vedi src/styles/mondo.css). Senza JavaScript, senza WebGL o con meno movimento resta la pagina.
+ */
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Bilingual from './Bilingual.astro';
+import { awards } from '../data/awards';
+import { projects } from '../data/projects';
+import { skillGroups } from '../data/skills';
+import { TAPPE, type IdProgetto } from '../mondo/tappe';
+import type { DatiMondo, Formato, IndirizziImmagini } from '../mondo/tipi';
+import pergamena from '../assets/mondo/pergamena.webp';
+import ritratto from '../assets/ritratto.webp';
+import tavoloLargo from '../assets/mondo/tavolo.webp';
+import tavoloStretto from '../assets/mondo/tavolo-alto.webp';
+import altezzeLarghe from '../assets/mondo/tavolo-altezze.webp';
+import altezzeStrette from '../assets/mondo/tavolo-alto-altezze.webp';
+import uomo from '../assets/vitruvian.svg?url';
+import '../styles/scheda.css';
+import '../styles/mondo.css';
+
+const perOgni = <V,>(f: (p: (typeof projects)[number]) => V) =>
+	Object.fromEntries(
+		TAPPE.filter((t) => t.progetto).map((t) => {
+			const p = projects.find((q) => q.slug === t.id);
+			if (!p?.images?.[0] || !p.note) throw new Error(`Il progetto "${t.id}" ha una tappa ma non ha immagine o nota`);
+			return [t.id, f(p)];
+		}),
+	) as Record<IdProgetto, V>;
+
+const ridotta = async (src: ImageMetadata, larga: number, quality: number) =>
+	(await getImage({ src, width: Math.min(larga, src.width), format: 'webp', quality })).src;
+
+const immagini = async (formato: Formato): Promise<IndirizziImmagini> => {
+	const largo = formato === 'largo';
+	const copertine = perOgni((p) => ridotta(p.images![0], largo ? 1320 : 800, 78));
+	return {
+		pergamena: pergamena.src,
+		ritratto: await ridotta(ritratto, largo ? 823 : 560, 76),
+		uomo,
+		copertine: Object.fromEntries(
+			await Promise.all(Object.entries(copertine).map(async ([id, src]) => [id, await src])),
+		) as Record<IdProgetto, string>,
+		tavolo: {
+			lastra: (largo ? tavoloLargo : tavoloStretto).src,
+			altezze: (largo ? altezzeLarghe : altezzeStrette).src,
+		},
+	};
+};
+
+const uguale = (t: string) => ({ it: t, en: t });
+const dati: DatiMondo = {
+	note: perOgni((p) => p.note!),
+	portali: skillGroups.map((g) => g.title),
+	sigilli: awards.map((a) => a.seal),
+	didascalia: { it: 'Dolly e il sottoscritto', en: 'Dolly and yours truly' },
+	voti: [uguale('UX'), { it: 'Accessibilità', en: 'Accessibility' }, uguale('SEO'), uguale('AEO')],
+	formati: [
+		...['PDF', 'Word', 'SVG', 'GIF', 'OCR', 'audio', 'video'].map(uguale),
+		{ it: 'dati', en: 'data' },
+	],
+	immagini: { largo: await immagini('largo'), stretto: await immagini('stretto') },
+};
+---
+
+<div class="mondo">
+	<canvas class="tela" data-tela aria-hidden="true"></canvas>
+	<button type="button" class="salta" data-salta>
+		<span class="film"><Bilingual it="Salta" en="Skip" /></span>
+		<span class="mano"><Bilingual it="Entra" en="Enter" /></span>
+	</button>
+	<div class="guida" data-guida>
+		<p class="primo"><Bilingual it="scorri e la penna scrive il mio nome" en="scroll and the pen writes my name" /></p>
+		<p class="dopo"><Bilingual it="scorri ancora per entrare nel disegno" en="keep scrolling to step into the drawing" /></p>
+	</div>
+	<p class="solo-lettori" role="status" data-annuncio></p>
+	<p class="invito" data-invito aria-hidden="true">
+		<Bilingual it="scorri per avanzare" en="scroll to move on" />
+	</p>
+	<nav class="tacche" aria-label="Tappe · stops">
+		{
+			TAPPE.map((t) => (
+				<a href={t.ancora ? `/#${t.ancora}` : '/'} data-tacca data-astro-prefetch="false">
+					<span><Bilingual it={t.nome.it} en={t.nome.en} /></span>
+				</a>
+			))
+		}
+		<button type="button" class="documento" data-documento>
+			<svg viewBox="0 0 20 24" width="15" height="18" aria-hidden="true"
+				><path d="M2 2h11l5 5v15H2zM13 2v5h5M6 12h8M6 16h8" /></svg
+			>
+			<span><Bilingual it="Vista documento" en="Read as a document" /></span>
+		</button>
+	</nav>
+	<button type="button" class="attraversa" data-attraversa hidden>
+		<Bilingual it="Attraversa il mondo" en="Walk through the world" />
+	</button>
+</div>
+
+<dialog class="foglio-aperto manuscript" data-foglio>
+	<header class="testata">
+		<button type="button" class="pillola piena" data-chiudi>
+			<span class="lungo"><Bilingual it="Torna nel mondo" en="Back to the world" /></span>
+			<span class="corto"><Bilingual it="Chiudi" en="Close" /></span>
+		</button>
+		<a class="pillola" href="/?intro=1" data-ritorno data-astro-prefetch="false">
+			<span class="lungo"><Bilingual it="Torna all’apertura" en="Back to the opening" /></span>
+			<span class="corto"><Bilingual it="Apertura" en="Opening" /></span>
+		</a>
+		<div class="lang" role="group" aria-label="Lingua · language">
+			<button type="button" class="lang-btn hand-bold" data-lang-btn="it" aria-pressed="false">it</button>
+			<span aria-hidden="true">·</span>
+			<button type="button" class="lang-btn hand-bold" data-lang-btn="en" aria-pressed="false">en</button>
+		</div>
+	</header>
+	<div data-contenuto></div>
+</dialog>
+
+<script type="application/json" data-dati-mondo is:inline set:html={JSON.stringify(dati).replaceAll('<', '\\u003c')} />
+<script>
+	import { avvia } from '../mondo/avvio';
+	avvia();
+</script>

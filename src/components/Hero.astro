@@ -26,8 +26,9 @@ import illustration from '../assets/pagina-che-si-ripiega.webp';
 		</div>
 
 		<figure class="drawing">
+			{/* lazy: nel mondo il disegno non si vede, e così non si scarica */}
 			<Image src={illustration} alt="" draggable="false" widths={[480, 800, 1200, 1536]}
-				sizes="(max-width:740px) 96vw, 57vw" quality={87} loading="eager" />
+				sizes="(max-width:740px) 96vw, 57vw" quality={87} loading="lazy" fetchpriority="high" />
 			<figcaption>
 				<span class="plate-caption hand-bold"><Bilingual it="Appunti sul portfolio" en="Portfolio sketches" /></span>
 				<span class="legend"><Bilingual it="La griglia del sito si piega in un libro. Fra le pagine ricomincia lo stesso disegno." en="The website grid folds into a book. Between its pages, the same drawing begins again." /></span>

@@ -1,0 +1,21 @@
+---
+/** La carta di un progetto davanti al suo oggetto, nella vista mondo. */
+import Bilingual from './Bilingual.astro';
+import type { Project } from '../data/projects';
+
+interface Props {
+	project: Project;
+}
+const { project } = Astro.props;
+const anno = project.year.split(' · ').at(-1);
+---
+
+<article data-tappa={project.slug} aria-labelledby={`carta-${project.slug}`}>
+	<h3 id={`carta-${project.slug}`} class="titolo hand-bold">{project.title}</h3>
+	<p class="meta"><Bilingual it={project.category} en={project.categoryEn} /> · {anno}</p>
+	<p class="frase"><Bilingual it={project.desc} en={project.descEn} /></p>
+	<p class="meta" data-resto="stretto">{project.stack}</p>
+	<p>
+		<a class="pillola piena" href={`/progetti/${project.slug}`}><Bilingual it="Apri il progetto" en="Open the project" /></a>
+	</p>
+</article>

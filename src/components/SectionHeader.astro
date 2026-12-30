@@ -6,10 +6,10 @@ const { latin, it, en, folio } = Astro.props;
 ---
 <header class="heading" data-reveal>
 	<div>
-		{latin && <p class="imprint rubric">{latin}</p>}
+		{latin && <p class="imprint rubric" data-resto>{latin}</p>}
 		<h2><Bilingual it={it} en={en} /></h2>
 	</div>
-	<span class="folio hand-bold">{folio}</span>
+	<span class="folio hand-bold" data-resto>{folio}</span>
 </header>
 
 <style>

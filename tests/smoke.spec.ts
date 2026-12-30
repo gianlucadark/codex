@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { daLeggere } from './aiuto';
 
-// These tests cover the portfolio after entering; the cinematic entrance has
-// its own suite, including first visits and the session bypass.
+// These tests cover the page as a document; the opening and the drawn world
+// have their own suites (apertura.spec.ts, mondo.spec.ts).
 test.beforeEach(async ({ page }) => {
-	await page.addInitScript(() => sessionStorage.setItem('codex-entered-v1', '1'));
+	await daLeggere(page);
 });
 
 test('home renders the cover and the inner folios', async ({ page }) => {

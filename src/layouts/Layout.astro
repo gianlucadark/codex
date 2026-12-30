@@ -8,7 +8,8 @@ import '../styles/manuscript.css';
 import Analytics from '@vercel/analytics/astro';
 
 interface Props {
-	entrance?: boolean;
+	/** The home page: gets the drawn world (see src/mondo/avvio.ts). */
+	mondo?: boolean;
 	title?: string;
 	description?: string;
 	/** Per-page OG/Twitter image (absolute or root-relative). Defaults to site.ogImage. */
@@ -25,7 +26,7 @@ interface Props {
 }
 
 const {
-	entrance = false,
+	mondo = false,
 	title = site.title,
 	description = site.description,
 	image = site.ogImage,
@@ -83,22 +84,20 @@ enUrl.searchParams.set('lang', 'en');
 <html lang="it" data-lang="it">
 	<head>
 		<meta charset="UTF-8" />
-		{entrance && <script is:inline>
+		{mondo && <script is:inline>
+			/* Before paint: the drawn world is on its way, show its waiting sheet instead of the page.
+			   Readers who asked for less motion, less data or the plain document get the page. */
 			(function () {
-				var show = !location.hash;
-				var mode = new URLSearchParams(location.search).get('intro');
-				try { if (sessionStorage.getItem('codex-entered-v1')) show = false; } catch (e) {}
-				if (mode === '1' && !location.hash) show = true;
-				if (mode === '0' || matchMedia('(prefers-reduced-motion: reduce)').matches) show = false;
-				if (show) {
-					document.documentElement.dataset.codexIntro = 'pending';
-					// A failed script must never leave a reader behind a loading screen.
-					setTimeout(function () {
-						if (document.documentElement.dataset.codexIntro === 'pending') {
-							document.documentElement.removeAttribute('data-codex-intro');
-						}
-					}, 8000);
-				}
+				var html = document.documentElement;
+				var asked = new URLSearchParams(location.search).get('intro') === '1';
+				var plain = navigator.connection && navigator.connection.saveData;
+				try { plain = plain || localStorage.getItem('codex-vista') === 'documento'; } catch (e) {}
+				if (matchMedia('(prefers-reduced-motion: reduce)').matches || (plain && !asked)) return;
+				html.dataset.vista = 'attesa';
+				// A failed script must never leave a reader behind a waiting sheet.
+				setTimeout(function () {
+					if (html.dataset.vista === 'attesa' && !html.hasAttribute('data-avviato')) html.removeAttribute('data-vista');
+				}, 8000);
 			})();
 		</script>}
 		<!-- Set the codex "voice" before paint to avoid a flash of the wrong language. -->

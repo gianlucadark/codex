@@ -20,7 +20,7 @@ const href = `/progetti/${project.slug}`;
 const year = project.year.split(' · ').at(-1);
 const [statusIt, statusEn = statusIt] = project.status.split(' · ');
 ---
-<li class="sheet-slot">
+<li class="sheet-slot" id={project.slug}>
 	<div class:list={['foglio-sciolto', format]} data-item data-sheet data-x={x} data-y={y} data-r={r}
 		style={`--x:${x};--y:${y};--r:${r}deg;--mobile-y:${index % 2 ? .52 : .48}`}>
 		<div class="paper-shadow">

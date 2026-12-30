@@ -10,6 +10,10 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
 	testDir: './tests',
 	fullyParallel: true,
+	// Two WebGL pages at a time: an integrated GPU cannot drive more, and starved scenes fail for no reason.
+	// CI has no GPU at all: the same drawing runs on the CPU, one page at a time and much slower.
+	workers: process.env.CI ? 1 : 2,
+	timeout: process.env.CI ? 300_000 : 60_000,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 2 : 0,
 	reporter: process.env.CI ? [['github'], ['list']] : 'list',

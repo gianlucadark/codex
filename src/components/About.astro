@@ -2,17 +2,18 @@
 import { Image } from 'astro:assets';
 import Bilingual from './Bilingual.astro';
 import SectionHeader from './SectionHeader.astro';
+import LeggiTutto from './LeggiTutto.astro';
 import portrait from '../assets/ritratto.webp';
 
 const stats = [
-	{ value: '6+', it: 'anni di esperienza', en: 'years of experience' },
-	{ value: '10+', it: 'progetti', en: 'projects' },
-	{ value: '3', it: 'riconoscimenti', en: 'awards' },
+	{ value: '6', plus: true, it: 'anni di esperienza', en: 'years of experience' },
+	{ value: '10', plus: true, it: 'progetti', en: 'projects' },
+	{ value: '3', plus: false, it: 'riconoscimenti', en: 'awards' },
 ];
 ---
-<section id="chi-sono" class="foglio author" aria-label="Chi sono">
+<section id="chi-sono" class="foglio author" aria-label="Chi sono" data-tappa="autore">
 	<div class="spread">
-		<figure>
+		<figure data-resto>
 			<div class="mount"><Image src={portrait} widths={[360, 640, 880]} sizes="(max-width: 700px) 75vw, 32vw" alt="Gianluca D’Arcangelo e la sua gatta siberiana Dolly" loading="lazy" /></div>
 			<figcaption>
 				<span class="portrait-name hand-bold"><Bilingual it="Dolly e il sottoscritto" en="Dolly and yours truly" /></span>
@@ -23,10 +24,12 @@ const stats = [
 			<SectionHeader latin="De auctore" it="L’autore" en="The author" folio="f. II v" />
 			<p class="incipit"><Bilingual it="Mente e mano, codice e forma." en="Mind and hand, code and form." /></p>
 			<p><Bilingual it="Sul lavoro costruisco applicazioni enterprise con Angular e Java. Nei miei progetti sperimento con React, Node e Three.js, e scendo fino a Rust quando la performance conta." en="At work I build enterprise applications with Angular and Java. In my own projects I experiment with React, Node and Three.js, and reach for Rust when performance matters." /></p>
-			<p><Bilingual it="Mi interessa tanto come è scritto un sistema quanto come si sente chi lo usa. Per questo curo l’accessibilità e la velocità fin dal primo prototipo." en="I care as much about how a system is written as how it feels to use. That’s why I work on accessibility and speed from the very first prototype." /></p>
+			<p data-resto="stretto"><Bilingual it="Mi interessa tanto come è scritto un sistema quanto come si sente chi lo usa." en="I care as much about how a system is written as how it feels to use." />
+				<span data-resto><Bilingual it="Per questo curo l’accessibilità e la velocità fin dal primo prototipo." en="That’s why I work on accessibility and speed from the very first prototype." /></span></p>
 			<dl>
-				{stats.map(s => <div><dt class="hand-bold">{s.value}</dt><dd><Bilingual it={s.it} en={s.en} /></dd></div>)}
+				{stats.map(s => <div><dt class="hand-bold">{s.value}{s.plus && <span class="plus">+</span>}</dt><dd><Bilingual it={s.it} en={s.en} /></dd></div>)}
 			</dl>
+			<LeggiTutto />
 		</div>
 	</div>
 </section>
@@ -98,6 +101,10 @@ const stats = [
 			400 var(--hand-title)/1 var(--font-hand),
 			cursive;
 		color: var(--accent-ink);
+	}
+	/* the handwritten plus is too small to read next to the figures */
+	.plus {
+		font-family: var(--font-garamond), Georgia, serif;
 	}
 	dd {
 		margin: 3px 0 0;

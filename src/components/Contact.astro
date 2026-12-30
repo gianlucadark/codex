@@ -18,6 +18,8 @@ interface ContactLink {
 	href?: string;
 	/** Show a "copy" button next to the value (e.g. for the email). */
 	copy?: boolean;
+	/** Left out of the envelope in the world view. */
+	resto?: boolean;
 }
 
 const { email, linkedin, place, cv } = site.contact;
@@ -26,24 +28,24 @@ const links: ContactLink[] = [
 	{ it: 'linkedin', en: 'linkedin', text: linkedin.replace(/^https?:\/\//, ''), href: linkedin },
 	// Il CV compare solo se `site.contact.cv` punta a un file reale in /public.
 	...(cv ? [{ it: 'cv', en: 'cv', text: 'cv.pdf', href: cv } satisfies ContactLink] : []),
-	{ it: 'luogo', en: 'place', text: place },
+	{ it: 'luogo', en: 'place', text: place, resto: true },
 	// Solo i contatti compilati: i link vuoti restano fuori invece di puntare
 	// a un href vuoto.
 ].filter((link) => link.text);
 ---
 
-<section id="contatti" class="foglio contact" aria-label="Contatti">
-	<SectionHeader latin="Colophon" it="Corrispondenza" en="Correspondence" folio="f. IV v" />
+<section id="contatti" class="foglio contact" aria-label="Contatti" data-tappa="contatti">
+	<SectionHeader latin="Colophon" it="Scriviamo la prossima pagina" en="Let’s write the next page" folio="f. IV v" />
 
-	<div class="grid">
+	<div class="contact-grid">
 		<div>
-			<h3 class="hand-bold" data-reveal>
-				<Bilingual it="Raccontami la tua idea..." en="Tell me your idea..." />
+			<h3 class="hand-bold invito-lettera" data-reveal>
+				<Bilingual it="Hai un progetto o un’idea ancora a matita? Parliamone." en="Got a project, or an idea still in pencil? Let’s talk." />
 			</h3>
 			<ul data-reveal="stagger">
 				{
 					links.map((link) => (
-						<li>
+						<li data-resto={link.resto ? '' : undefined}>
 							<span class="key hand-bold">
 								<Bilingual it={link.it} en={link.en} />
 							</span>
@@ -68,7 +70,7 @@ const links: ContactLink[] = [
 			</ul>
 		</div>
 
-		<div class="sign" data-reveal>
+		<div class="sign" data-reveal data-resto>
 			<div class="seal">
 				<LogoGD loading="lazy" />
 			</div>
@@ -77,7 +79,9 @@ const links: ContactLink[] = [
 		</div>
 	</div>
 
-	<div class="explicit" data-reveal>
+	<p data-mondo><em><Bilingual it="Continua a scorrere: fra le pagine ricomincia lo stesso disegno." en="Keep scrolling: between the pages, the same drawing begins again." /></em></p>
+
+	<div class="explicit" data-reveal data-resto>
 		<Bilingual it="Explicit codex · Qui finisce il codice · Sperlonga MMXXVI" en="Explicit codex · Here ends the codex · Sperlonga MMXXVI" />
 	</div>
 
@@ -110,7 +114,7 @@ const links: ContactLink[] = [
 		padding-bottom: 90px;
 	}
 
-	.grid {
+	.contact-grid {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 220px;
 		gap: 48px;
@@ -253,7 +257,7 @@ const links: ContactLink[] = [
 	}
 
 	@media (max-width: 860px) {
-		.grid {
+		.contact-grid {
 			grid-template-columns: 1fr;
 		}
 	}

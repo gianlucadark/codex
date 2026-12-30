@@ -6,9 +6,14 @@ import LogoGD from './LogoGD.astro';
 ---
 
 <header class="island front-nav" data-codex-nav>
-	<a class="brand" href="/" aria-label="Torna alla copertina">
+	<a class="brand" href="/" aria-label="Codex">
 		<LogoGD />
 		<span class="wordmark">Codex</span>
+	</a>
+
+	<a class="return-book" href="/?intro=1" data-codex-return data-astro-prefetch="false">
+		<span class="lungo"><Bilingual it="Torna all’apertura" en="Back to the opening" /></span>
+		<span class="corto"><Bilingual it="Apertura" en="Opening" /></span>
 	</a>
 
 	<nav id="codex-nav-links" class="links" aria-label="Indice del codice">
@@ -24,19 +29,6 @@ import LogoGD from './LogoGD.astro';
 			}
 		</ul>
 	</nav>
-
-	<a
-		class="return-book"
-		href="/?intro=1"
-		data-codex-return
-		data-it="torna al codice"
-		data-en="back to the codex"
-		aria-label="Torna al codice"
-		title="Torna al codice"
-	>
-		<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 7H2m0 0 4-4M2 7l4 4M9 6l6-3 7 4v9l-7 4-7-4V9m0-2 7 4 7-4m-7 4v9" /></svg>
-		<span><Bilingual it="Libro 3D" en="3D book" /></span>
-	</a>
 
 	<div class="lang" role="group" aria-label="Lingua · language">
 		<button type="button" class="lang-btn hand-bold active" data-lang-btn="it" aria-pressed="true">it</button>
@@ -74,7 +66,6 @@ import LogoGD from './LogoGD.astro';
 		display: flex;
 		align-items: center;
 		gap: 9px;
-		margin-right: auto;
 		text-decoration: none;
 	}
 	.brand :global(.logo-gd) {
@@ -101,8 +92,7 @@ import LogoGD from './LogoGD.astro';
 		white-space: nowrap;
 		text-decoration: none;
 	}
-	.links a:is(:hover, :focus-visible),
-	.return-book:hover {
+	.links a:is(:hover, :focus-visible) {
 		color: var(--accent-ink);
 		text-decoration: underline;
 		text-underline-offset: 4px;
@@ -110,22 +100,23 @@ import LogoGD from './LogoGD.astro';
 	.return-book {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
-		min-height: 36px;
-		padding: 0 11px;
-		border: 1px solid var(--rule);
-		font-size: 17px;
+		min-height: 44px;
+		margin-right: auto;
+		padding: 0 16px;
+		border: 1px solid #7c2f1799;
+		border-radius: 99px;
+		color: var(--accent-ink);
+		font-size: 18px;
+		font-style: italic;
 		white-space: nowrap;
 		text-decoration: none;
 	}
-	.return-book svg {
-		width: 17px;
-		height: 17px;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.4;
-		stroke-linecap: round;
-		stroke-linejoin: round;
+	.return-book:hover {
+		color: #f7ebce;
+		background: #7c2f17;
+	}
+	.corto {
+		display: none;
 	}
 	.lang {
 		display: flex;
@@ -133,8 +124,9 @@ import LogoGD from './LogoGD.astro';
 	}
 	.lang-btn {
 		border: 0;
-		padding: 5px;
-		min-height: 40px;
+		padding: 0;
+		min-width: 44px;
+		min-height: 44px;
 		color: var(--ink);
 		background: transparent;
 		font:
@@ -154,9 +146,9 @@ import LogoGD from './LogoGD.astro';
 		flex-direction: column;
 		justify-content: center;
 		gap: 5px;
-		width: 36px;
-		height: 42px;
-		padding: 7px;
+		width: 44px;
+		height: 44px;
+		padding: 11px;
 		border: 0;
 		background: transparent;
 		cursor: pointer;
@@ -174,6 +166,14 @@ import LogoGD from './LogoGD.astro';
 	}
 	.open .burger span:nth-child(3) {
 		transform: translateY(-6.5px) rotate(-45deg);
+	}
+	@media (max-width: 1220px) {
+		.lungo {
+			display: none;
+		}
+		.corto {
+			display: inline;
+		}
 	}
 	@media (max-width: 940px) {
 		.front-nav {
@@ -239,7 +239,7 @@ import LogoGD from './LogoGD.astro';
 			const url = new URL(location.href);
 			if (lang === 'en') url.searchParams.set('lang', 'en');
 			else url.searchParams.delete('lang');
-			history.replaceState(null, '', url);
+			history.replaceState(history.state, '', url);
 		} catch {}
 
 		document.querySelectorAll<HTMLButtonElement>('[data-lang-btn]').forEach((btn) => {
@@ -254,15 +254,8 @@ import LogoGD from './LogoGD.astro';
 			if (label) link.textContent = label;
 		});
 
-		// Same for the "return to codex" button's title/aria-label.
-		const returnBtn = document.querySelector<HTMLElement>('[data-codex-return]');
-		if (returnBtn) {
-			const label = returnBtn.dataset[lang];
-			if (label) {
-				returnBtn.setAttribute('aria-label', label);
-				returnBtn.setAttribute('title', label);
-			}
-		}
+		// The drawn world redraws the words inside its pictures.
+		dispatchEvent(new CustomEvent('codex:lingua', { detail: lang }));
 	};
 
 	document.querySelectorAll<HTMLButtonElement>('[data-lang-btn]').forEach((btn) => {
